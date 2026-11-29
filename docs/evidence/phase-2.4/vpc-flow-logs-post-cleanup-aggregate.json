@@ -1,0 +1,18 @@
+[
+    {
+        "ConfigRuleName": "VPCFlowLogsEnabled-conformance-pack-nyx5cn1wk",
+        "Compliance": {
+            "ComplianceType": "COMPLIANT"
+        },
+        "AccountId": "102199089014",
+        "AwsRegion": "ca-central-1"
+    },
+    {
+        "ConfigRuleName": "VPCFlowLogsEnabled-conformance-pack-xauhlrjxd",
+        "Compliance": {
+            "ComplianceType": "COMPLIANT"
+        },
+        "AccountId": "503440159390",
+        "AwsRegion": "ca-central-1"
+    }
+]

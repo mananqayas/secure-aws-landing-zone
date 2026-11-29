@@ -1,0 +1,20 @@
+Audit's default VPC
+{
+    "Vpcs": []
+}
+Dev's default VPC
+{
+    "Vpcs": []
+}
+Log Archive's default VPC
+{
+    "Vpcs": []
+}
+Prod's default VPC
+{
+    "Vpcs": []
+}
+Management's default VPC
+{
+    "Vpcs": []
+}

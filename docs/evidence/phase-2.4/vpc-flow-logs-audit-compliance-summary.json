@@ -1,0 +1,13 @@
+{
+    "ComplianceSummary": {
+        "CompliantResourceCount": {
+            "CappedCount": 2,
+            "CapExceeded": false
+        },
+        "NonCompliantResourceCount": {
+            "CappedCount": 0,
+            "CapExceeded": false
+        },
+        "ComplianceSummaryTimestamp": "2026-11-28T20:58:59.535000-05:00"
+    }
+}
