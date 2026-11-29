@@ -160,5 +160,5 @@ module "config" {
 module "kms" {
   source      = "../../modules/kms-key/"
   description = "Dev env kms key"
-  alias_name   = "lz-dev-workload"
+  alias_name  = "lz-dev-workload"
 }
