@@ -151,3 +151,10 @@ module "vpc" {
 module "config" {
   source = "../../modules/config-recorder/"
 }
+
+# prod kms key
+module "kms" {
+  source      = "../../modules/kms-key/"
+  description = "Prod kms key"
+  alias_name  = "lz-prod-workload"
+}

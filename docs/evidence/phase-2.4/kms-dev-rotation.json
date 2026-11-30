@@ -1,0 +1,6 @@
+{
+    "KeyRotationEnabled": true,
+    "KeyId": "arn:aws:kms:ca-central-1:102199089014:key/c144a4dd-18cd-4351-b782-f6721c009ca8",
+    "RotationPeriodInDays": 365,
+    "NextRotationDate": "2027-11-29T00:00:53.826000-05:00"
+}
