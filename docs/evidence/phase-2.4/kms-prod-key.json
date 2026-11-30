@@ -1,0 +1,21 @@
+{
+    "KeyMetadata": {
+        "AWSAccountId": "503440159390",
+        "KeyId": "5eda4736-9569-46a5-a553-978d4fe95b91",
+        "Arn": "arn:aws:kms:ca-central-1:503440159390:key/5eda4736-9569-46a5-a553-978d4fe95b91",
+        "CreationDate": "2026-11-29T21:22:55.332000-05:00",
+        "Enabled": true,
+        "Description": "Prod kms key",
+        "KeyUsage": "ENCRYPT_DECRYPT",
+        "KeyState": "Enabled",
+        "Origin": "AWS_KMS",
+        "KeyManager": "CUSTOMER",
+        "CustomerMasterKeySpec": "SYMMETRIC_DEFAULT",
+        "KeySpec": "SYMMETRIC_DEFAULT",
+        "EncryptionAlgorithms": [
+            "SYMMETRIC_DEFAULT"
+        ],
+        "MultiRegion": false,
+        "CurrentKeyMaterialId": "d2a7d90b2fa05569dbe043b216e661616f650742291b987f5fd4d03bdd0bd580"
+    }
+}
