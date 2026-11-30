@@ -40,13 +40,22 @@ data "aws_iam_policy_document" "key_policy" {
   }
   statement {
     actions = [
-      "kms:CreateGrant",
       "kms:GenerateDataKey",
       "kms:Decrypt",
       "kms:DescribeKey",
-      "kms:ListGrants",
-      "kms:RetireGrant",
       "kms:GenerateDataKeyWithoutPlaintext"
+    ]
+    principals {
+      type        = "AWS"
+      identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-deploy"]
+    }
+    resources = ["*"]
+  }
+  statement {
+    actions = [
+      "kms:CreateGrant",
+      "kms:ListGrants",
+      "kms:RetireGrant"
     ]
     resources = ["*"]
     principals {
@@ -54,9 +63,9 @@ data "aws_iam_policy_document" "key_policy" {
       identifiers = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-deploy"]
     }
     condition {
-      test = "Bool"
+      test     = "Bool"
       variable = "kms:GrantIsForAWSResource"
-      values = ["true"]
+      values   = ["true"]
     }
   }
 }
