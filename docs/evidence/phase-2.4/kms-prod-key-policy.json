@@ -1,0 +1,39 @@
+{
+  "Version" : "2012-10-17",
+  "Statement" : [ {
+    "Sid" : "Enable IAM Policies",
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::503440159390:root"
+    },
+    "Action" : "kms:*",
+    "Resource" : "*"
+  }, {
+    "Sid" : "AllowTerraformDeployKeyAdministration",
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::503440159390:role/terraform-deploy"
+    },
+    "Action" : [ "kms:UntagResource", "kms:TagResource", "kms:ScheduleKeyDeletion", "kms:RevokeGrant", "kms:PutKeyPolicy", "kms:ListResourceTags", "kms:ListGrants", "kms:GetKeyRotationStatus", "kms:GetKeyPolicy", "kms:EnableKeyRotation", "kms:EnableKey", "kms:DisableKeyRotation", "kms:DisableKey", "kms:DescribeKey", "kms:CancelKeyDeletion" ],
+    "Resource" : "*"
+  }, {
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::503440159390:role/terraform-deploy"
+    },
+    "Action" : [ "kms:GenerateDataKeyWithoutPlaintext", "kms:GenerateDataKey", "kms:DescribeKey", "kms:Decrypt" ],
+    "Resource" : "*"
+  }, {
+    "Effect" : "Allow",
+    "Principal" : {
+      "AWS" : "arn:aws:iam::503440159390:role/terraform-deploy"
+    },
+    "Action" : [ "kms:RetireGrant", "kms:ListGrants", "kms:CreateGrant" ],
+    "Resource" : "*",
+    "Condition" : {
+      "Bool" : {
+        "kms:GrantIsForAWSResource" : "true"
+      }
+    }
+  } ]
+}	default
