@@ -13,6 +13,29 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     resources   = ["*"]
     not_actions = ["iam:*"]
   }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "ELBSLRCreate"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing"]
+      effect    = "Allow"
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["elasticloadbalancing.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "ELBSLRRead"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing"]
+      effect    = "Allow"
+    }
+  }
   statement {
     sid       = "ConfigSLRCreate"
     actions   = ["iam:CreateServiceLinkedRole"]
@@ -186,6 +209,29 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     sid         = "AllowAllButIAM"
     resources   = ["*"]
     not_actions = ["iam:*"]
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "ELBSLRCreate"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing"]
+      effect    = "Allow"
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["elasticloadbalancing.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "ELBSLRRead"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/elasticloadbalancing.amazonaws.com/AWSServiceRoleForElasticLoadBalancing"]
+      effect    = "Allow"
+    }
   }
   dynamic "statement" {
     for_each = var.enable_config_aggregator ? [1] : []
