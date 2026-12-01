@@ -5,7 +5,7 @@ resource "aws_security_group" "alb_sg" {
   description = "Allow HTTP from public internet to ALB"
   vpc_id      = var.vpc_id
   tags = {
-    Name = "allow_http_alb"
+    Name = "alb-sg"
   }
 }
 
@@ -32,6 +32,9 @@ resource "aws_security_group" "instance_sg" {
   name        = "instance_sg"
   description = "Allow HTTP on port TCP Port 8080"
   vpc_id      = var.vpc_id
+  tags = {
+    Name = "private-instance-sg"
+  }
 }
 
 resource "aws_vpc_security_group_ingress_rule" "inbound_from_alb_8080" {
@@ -54,6 +57,9 @@ resource "aws_security_group" "rds_sg" {
   name        = "rds_sg"
   description = "Allow incoming from instance on port 5432"
   vpc_id      = var.vpc_id
+  tags = {
+    Name = "rds-sg"
+  }
 }
 
 resource "aws_vpc_security_group_ingress_rule" "inbound_from_instance_5432" {
