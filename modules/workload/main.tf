@@ -1,11 +1,11 @@
 data "aws_caller_identity" "current" {}
 
 resource "aws_security_group" "alb_sg" {
-  name        = "allow_public_http"
+  name        = "workload-${var.is_prod ? "prod" : "dev"}-alb-sg"
   description = "Allow HTTP from public internet to ALB"
   vpc_id      = var.vpc_id
   tags = {
-    Name = "alb-sg"
+    Name = "workload-${var.is_prod ? "prod" : "dev"}-alb-sg"
   }
 }
 
@@ -29,11 +29,11 @@ resource "aws_vpc_security_group_egress_rule" "outbound_to_instance_8080" {
 }
 resource "aws_security_group" "instance_sg" {
 
-  name        = "instance_sg"
+  name        = "workload-${var.is_prod ? "prod" : "dev"}-instance-sg"
   description = "Allow HTTP on port TCP Port 8080"
   vpc_id      = var.vpc_id
   tags = {
-    Name = "private-instance-sg"
+    Name = "workload-${var.is_prod ? "prod" : "dev"}-instance-sg"
   }
 }
 
@@ -54,11 +54,11 @@ resource "aws_vpc_security_group_egress_rule" "outbound_to_rds_5432" {
 }
 
 resource "aws_security_group" "rds_sg" {
-  name        = "rds_sg"
+  name        = "workload-${var.is_prod ? "prod" : "dev"}-rds-sg"
   description = "Allow incoming from instance on port 5432"
   vpc_id      = var.vpc_id
   tags = {
-    Name = "rds-sg"
+    Name = "workload-${var.is_prod ? "prod" : "dev"}-rds-sg"
   }
 }
 
