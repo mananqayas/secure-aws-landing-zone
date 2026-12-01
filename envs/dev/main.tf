@@ -35,6 +35,15 @@ module "vpc" {
       rule_action = "deny"
       egress      = false
     }
+    rule_2 = {
+      rule_number = 105
+      protocol    = "tcp"
+      from_port   = 80
+      to_port     = 80
+      cidr_block  = "0.0.0.0/0"
+      rule_action = "allow"
+      egress      = false
+    }
 
     #     rule_2 = {
     #       rule_number = 90
