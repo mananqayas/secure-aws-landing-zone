@@ -13,3 +13,8 @@ variable "is_audit_account" {
   description = "Flag for audit account SLR statement grants"
   default     = false
 }
+variable "enable_elb_slr" {
+  type        = bool
+  description = "Grant terraform-deploy creation of the Elastic Load Balancing service-linked role, for accounts that run load balancers"
+  default     = false
+}

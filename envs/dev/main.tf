@@ -15,6 +15,7 @@ provider "aws" {
 module "baseline" {
   source                = "../../modules/account-baseline/"
   management_account_id = "013310058149"
+  enable_elb_slr        = true
 }
 
 module "vpc" {
