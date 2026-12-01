@@ -4,12 +4,12 @@ output "vpc_id" {
 }
 
 output "public_subnet_ids" {
-  value       = aws_subnets.public_subnets[*].id
+  value       = aws_subnet.public_subnets[*].id
   description = "VPC's public subnet ids list"
 
 }
 
 output "private_subnet_ids" {
-  value       = aws_subnets.private_subnets[*].id
+  value       = aws_subnet.private_subnets[*].id
   description = "VPC's private subnet ids list"
 }
