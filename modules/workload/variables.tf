@@ -7,3 +7,14 @@ variable "is_prod" {
   description = "Prod flag"
   default     = false
 }
+
+variable "public_subnet_ids" {
+  type        = list(string)
+  description = "Public subnet ids"
+  default     = []
+}
+
+variable "private_subnet_ids" {
+  type        = list(string)
+  description = "Private subnet ids"
+}
