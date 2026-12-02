@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 mkdir -p /home/ec2-user/web
-cat > /home/ec2-user/web/appl.py <<'EOF'
+cat > /home/ec2-user/web/app.py <<'EOF'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 import json
@@ -20,6 +20,8 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
     path = urlparse(self.path).path
     if path == "/":
       self._send_json(200, {"message": "Home endpoint"})
+    if path == "/health"
+      self._send_json(200, {"status": "healthy"})
     else:
       self._send_json(404, {"error": "Not Found"})
 
