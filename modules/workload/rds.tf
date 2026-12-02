@@ -1,0 +1,28 @@
+# resource "aws_db_subnet_group" "rds_subnet_group" {
+#   name = "workload-${var.is_prod ? "prod":"dev"}-rds-subnet-group"
+#   description = "Private subnets for ${var.is_prod ? "prod":"dev"} RDS instance"
+#   subnet_ids = var.private_subnet_ids
+# 
+#   tags = {
+#     Name = "workload-${var.is_prod? "prod":"dev"}-private-db-subnet-group"
+#   }
+# }
+# 
+# 
+# resource "aws_db_instance" "db" {
+#   identifier                  = "workload-${var.is_prod ? "prod" : "dev"}-db-instance"
+#   engine                      = "postgres"
+#   engine_version              = "16.3"
+#   allocated_storage           = 30
+#   db_name                     = "${var.is_prod ? "prod" : "dev"}-db"
+#   username                   = "db-user"
+#   instance_class              = "db.tg4.micro"
+#   storage_encrypted           = true
+#   kms_key_id                  = var.kms_key_arn
+#   multi_az                    = false
+#   manage_master_user_password = true
+#   skip_final_snapshot         = true
+#   publicly_accessible        = false
+#   vpc_security_group_ids      = [aws_security_group.rds_sg.id]
+#   db_subnet_group_name = aws_db_subnet_group.rds_subnet_group.name 
+# }
