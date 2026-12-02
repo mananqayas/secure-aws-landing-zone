@@ -20,7 +20,7 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
     path = urlparse(self.path).path
     if path == "/":
       self._send_json(200, {"message": "Home endpoint"})
-    if path == "/health"
+    if path == "/health":
       self._send_json(200, {"status": "healthy"})
     else:
       self._send_json(404, {"error": "Not Found"})
@@ -51,3 +51,6 @@ RestartSec=3
 WantedBy=multi-user.target
 SVCEOF
 
+systemctl daemon-reload
+systemctl enable --now myapi.service
+systemctl status myapi.service
