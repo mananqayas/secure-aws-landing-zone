@@ -25,5 +25,6 @@ resource "aws_instance" "private_instance" {
     Name = "private-service-instance"
   }
   user_data = file("${path.module}/user_data.sh")
+  user_data_replace_on_change = true
 
 }
