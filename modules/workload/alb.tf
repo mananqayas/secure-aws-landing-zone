@@ -26,14 +26,14 @@ resource "aws_lb_target_group" "backend" {
   protocol = "HTTP"
   vpc_id   = var.vpc_id
   health_check {
-    enabled  = true
-    interval = 30
-    matcher = 200
-    protocol = "HTTP"
-    path     = "/health"
-    port     = "traffic-port"
-    timeout = 5
-    healthy_threshold = 2
+    enabled             = true
+    interval            = 30
+    matcher             = 200
+    protocol            = "HTTP"
+    path                = "/health"
+    port                = "traffic-port"
+    timeout             = 5
+    healthy_threshold   = 2
     unhealthy_threshold = 2
   }
 }
