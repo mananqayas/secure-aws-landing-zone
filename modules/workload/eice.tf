@@ -20,8 +20,8 @@ resource "aws_vpc_security_group_ingress_rule" "inbound_from_eice_sg_22" {
   referenced_security_group_id = aws_security_group.eice_sg.id
 }
 
-# resource "aws_ec2_instance_connect_endpoint" "eice_endpoint" {
-#   subnet_id          = var.private_subnet_ids[0]
-#   security_group_ids = [aws_security_group.eice_sg.id]
-#   preserve_client_ip = false
-# }
+resource "aws_ec2_instance_connect_endpoint" "eice_endpoint" {
+  subnet_id          = var.private_subnet_ids[0]
+  security_group_ids = [aws_security_group.eice_sg.id]
+  preserve_client_ip = false
+}
