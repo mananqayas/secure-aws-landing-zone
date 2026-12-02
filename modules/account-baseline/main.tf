@@ -16,6 +16,29 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
+      sid       = "RDSSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["rds.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "RDSSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
       sid       = "EICESLRCreate"
       actions   = ["iam:CreateServiceLinkedRole"]
       effect    = "Allow"
@@ -232,6 +255,29 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     sid         = "AllowAllButIAM"
     resources   = ["*"]
     not_actions = ["iam:*"]
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "RDSSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["rds.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "RDSSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/rds.amazonaws.com/AWSServiceRoleForRDS"]
+    }
   }
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
