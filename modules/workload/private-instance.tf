@@ -1,0 +1,28 @@
+data "aws_ssm_parameter" "al2023_ami" {
+
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+
+}
+resource "aws_instance" "private_instance" {
+  associate_public_ip_address = false
+  ami                         = data.aws_ssm_parameter.al2023_ami.value
+  vpc_security_group_ids      = [aws_security_group.instance_sg.id]
+  subnet_id                   = var.private_subnet_ids[0]
+  instance_type               = "t3.micro"
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 1
+  }
+  root_block_device {
+    delete_on_termination = true
+    volume_type           = "gp3"
+    volume_size           = 30
+    encrypted             = true
+    kms_key_id            = var.kms_key_arn
+  }
+  tags = {
+    Name = "private-service-instance"
+  }
+
+}

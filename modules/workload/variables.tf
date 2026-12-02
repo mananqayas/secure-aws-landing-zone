@@ -18,3 +18,7 @@ variable "private_subnet_ids" {
   type        = list(string)
   description = "Private subnet ids"
 }
+variable "kms_key_arn" {
+  type        = string
+  description = "KMS key arn"
+}
