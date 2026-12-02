@@ -19,7 +19,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
       sid       = "EICESLRCreate"
       actions   = ["iam:CreateServiceLinkedRole"]
       effect    = "Allow"
-      resources = ["arn:aws:iam::${data.aws_caller_identity.current.current_id}:role/aws-service-role/ec2-instance-connect.amazonaws.com/AWSServiceRoleForEC2InstanceConnect"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/ec2-instance-connect.amazonaws.com/AWSServiceRoleForEC2InstanceConnect"]
       condition {
         test     = "StringEquals"
         variable = "iam:AWSServiceName"
@@ -33,7 +33,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
       sid       = "EICESLRRead"
       actions   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies"]
       effect    = "Allow"
-      resources = ["arn:aws:iam::${data.aws_caller_identity.current.current_id}:role/aws-service-role/ec2-instance-connect.amazonaws.com/AWSServiceRoleForEC2InstanceConnect"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/ec2-instance-connect.amazonaws.com/AWSServiceRoleForEC2InstanceConnect"]
     }
   }
   dynamic "statement" {
