@@ -24,5 +24,6 @@ resource "aws_instance" "private_instance" {
   tags = {
     Name = "private-service-instance"
   }
+  user_data = file("${path.module}/user_data.sh")
 
 }
