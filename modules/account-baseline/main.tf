@@ -16,6 +16,39 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
+      sid    = "WorkloadInstanceProfileManage"
+      effect = "Allow"
+      actions = [
+        "iam:CreateInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:UntagInstanceProfile"
+      ]
+
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/terraform-*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "WorkloadPassRoleToEC2"
+      effect    = "Allow"
+      actions   = ["iam:PassRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-workload"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["ec2.amazonaws.com"]
+      }
+    }
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
       sid       = "RDSSLRCreate"
       effect    = "Allow"
       actions   = ["iam:CreateServiceLinkedRole"]
@@ -255,6 +288,39 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     sid         = "AllowAllButIAM"
     resources   = ["*"]
     not_actions = ["iam:*"]
+  }
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid    = "WorkloadInstanceProfileManage"
+      effect = "Allow"
+      actions = [
+        "iam:CreateInstanceProfile",
+        "iam:AddRoleToInstanceProfile",
+        "iam:RemoveRoleFromInstanceProfile",
+        "iam:GetInstanceProfile",
+        "iam:DeleteInstanceProfile",
+        "iam:TagInstanceProfile",
+        "iam:UntagInstanceProfile"
+      ]
+
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/terraform-*"]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "WorkloadPassRoleToEC2"
+      effect    = "Allow"
+      actions   = ["iam:PassRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-workload"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["ec2.amazonaws.com"]
+      }
+    }
   }
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
