@@ -55,10 +55,14 @@ data "aws_iam_policy_document" "instance_profile_policy" {
   }
 }
 
+resource "aws_iam_policy" "instance_secrets_read" {
+  name   = "terraform-workload-secrets"
+  policy = data.aws_iam_policy_document.instance_profile_policy.json
+}
 resource "aws_iam_role_policy_attachment" "instance_role_policy_attachment" {
 
   role       = aws_iam_role.instance_profile_role.name
-  policy_arn = data.aws_iam_policy_document.instance_profile_policy.json
+  policy_arn = aws_iam_policy.instance_secrets_read.arn
 
 }
 
