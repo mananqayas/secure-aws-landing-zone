@@ -24,7 +24,37 @@ resource "aws_instance" "private_instance" {
   tags = {
     Name = "private-service-instance"
   }
-  user_data = file("${path.module}/user_data.sh")
+  user_data                   = file("${path.module}/user_data.sh")
   user_data_replace_on_change = true
+
+}
+
+resource "aws_iam_role" "instance_profile" {
+  name = "terraform-private-instance-role"
+  assume_role_policy = jsonencode({
+    effect = "Allow"
+    principals = {
+      type        = "Service"
+      identifiers = ["ec2.amazonaws.com"]
+    }
+    actions = ["sts:AssumeRole"]
+  })
+}
+
+data "aws_iam_policy_document" "instance_profile_policy" {
+  statement {
+    sid       = "AllowSecretsRead"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_db_instance.db.master_user_secret[0].secret_arn]
+
+  }
+}
+
+resource "aws_iam_role_policy_attachment" "instance_role_policy_attachment" {
+
+  role       = aws_iam_role.instance_profile.name
+  policy_arn = data.aws_iam_policy_document.instance_profile_policy.json
+
 
 }
