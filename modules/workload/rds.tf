@@ -14,7 +14,7 @@ resource "aws_db_instance" "db" {
   engine                      = "postgres"
   engine_version              = "16.15"
   allocated_storage           = 30
-  db_name                     = "${var.is_prod ? "prod" : "dev"}-db"
+  db_name                     = "${var.is_prod ? "prod" : "dev"}db"
   username                    = "db-user"
   instance_class              = "db.t4g.micro"
   storage_encrypted           = true
