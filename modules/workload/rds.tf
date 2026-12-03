@@ -12,7 +12,7 @@ resource "aws_db_subnet_group" "rds_subnet_group" {
 resource "aws_db_instance" "db" {
   identifier                  = "workload-${var.is_prod ? "prod" : "dev"}-db-instance"
   engine                      = "postgres"
-  engine_version              = "16.3"
+  engine_version              = "16.15"
   allocated_storage           = 30
   db_name                     = "${var.is_prod ? "prod" : "dev"}-db"
   username                    = "db-user"

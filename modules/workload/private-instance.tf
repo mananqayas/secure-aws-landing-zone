@@ -26,14 +26,16 @@ resource "aws_instance" "private_instance" {
   }
   user_data                   = file("${path.module}/user_data.sh")
   user_data_replace_on_change = true
+  iam_instance_profile        = aws_iam_instance_profile.instance_profile.name
 
 }
 
-resource "aws_iam_role" "instance_profile" {
-  name = "terraform-private-instance-role"
+resource "aws_iam_role" "instance_profile_role" {
+  name                 = "terraform-private-instance-role"
+  permissions_boundary = var.boundary_policy
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    effect = "Allow"
+    effect  = "Allow"
     principals = {
       type        = "Service"
       identifiers = ["ec2.amazonaws.com"]
@@ -54,8 +56,14 @@ data "aws_iam_policy_document" "instance_profile_policy" {
 
 resource "aws_iam_role_policy_attachment" "instance_role_policy_attachment" {
 
-  role       = aws_iam_role.instance_profile.name
+  role       = aws_iam_role.instance_profile_role.name
   policy_arn = data.aws_iam_policy_document.instance_profile_policy.json
 
+}
+
+resource "aws_iam_instance_profile" "instance_profile" {
+  name = "workload-${var.is_prod ? "prod" : "dev"}-ec2-instance-profile"
+  role = aws_iam_role.instance_profile_role.name
 
 }
+
