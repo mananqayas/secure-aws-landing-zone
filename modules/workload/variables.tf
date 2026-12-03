@@ -22,3 +22,7 @@ variable "kms_key_arn" {
   type        = string
   description = "KMS key arn"
 }
+variable "boundary_policy" {
+  type        = string
+  description = "Permissions boundary policy"
+}
