@@ -35,12 +35,13 @@ resource "aws_iam_role" "instance_profile_role" {
   permissions_boundary = var.boundary_policy
   assume_role_policy = jsonencode({
     Version = "2012-10-17"
-    effect  = "Allow"
-    principals = {
-      type        = "Service"
-      identifiers = ["ec2.amazonaws.com"]
-    }
-    actions = ["sts:AssumeRole"]
+    Statement = [{
+      Effect = "Allow"
+      Action = "sts:AssumeRole"
+      Principal = {
+        Service = "ec2.amazonaws.com"
+      }
+    }]
   })
 }
 
