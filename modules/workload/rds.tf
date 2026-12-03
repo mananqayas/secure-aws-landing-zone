@@ -16,7 +16,7 @@ resource "aws_db_instance" "db" {
   allocated_storage           = 30
   db_name                     = "${var.is_prod ? "prod" : "dev"}-db"
   username                    = "db-user"
-  instance_class              = "db.tg4.micro"
+  instance_class              = "db.t4g.micro"
   storage_encrypted           = true
   kms_key_id                  = var.kms_key_arn
   multi_az                    = false

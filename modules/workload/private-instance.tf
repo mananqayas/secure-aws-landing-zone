@@ -32,6 +32,7 @@ resource "aws_instance" "private_instance" {
 resource "aws_iam_role" "instance_profile" {
   name = "terraform-private-instance-role"
   assume_role_policy = jsonencode({
+    Version = "2012-10-17"
     effect = "Allow"
     principals = {
       type        = "Service"
