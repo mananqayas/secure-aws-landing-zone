@@ -1,8 +1,16 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-mkdir -p /home/ec2-user/web
-cat > /home/ec2-user/web/app.py <<'EOF'
+sudo useradd \
+  --system \
+  --user-group \
+  --no-create-home \
+  --shell /sbin/nologin \
+  workload-user
+
+sudo mkdir -p /opt/workload-service
+
+cat > /opt/workload-service/app.py <<'EOF'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 import json
@@ -32,20 +40,31 @@ print("Server listening on port 8080")
 server.serve_forever()
 EOF
 
-chown -R ec2-user:ec2-user /home/ec2-user/web
+sudo chown root:workload-user /opt/workload-service/app.py
+sudo chmod 0750 /opt/workload-service/app.py
+sudo chown root:root /opt/workload-service
+
 
 cat > /etc/systemd/system/myapi.service <<'SVCEOF'
 [Unit]
 Description=Python ThreadingHTTPServer API
-After=network.target
+After=network-online.target
+Wants=network-online.target
 
 [Service]
 Type=simple
-User=ec2-user
-WorkingDirectory=/home/ec2-user/web
-ExecStart=/usr/bin/python3 -u /home/ec2-user/web/app.py
+
+User=workload-user
+Group=workload-user
+
+WorkingDirectory=/opt/workload-service
+ExecStart=/usr/bin/python3 -u /opt/workload-service/app.py
+
 Restart=always
 RestartSec=3
+
+NoNewPrivileges=true
+PrivateTmp=true
 
 [Install]
 WantedBy=multi-user.target
