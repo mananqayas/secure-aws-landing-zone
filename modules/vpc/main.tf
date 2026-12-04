@@ -163,12 +163,23 @@ resource "aws_network_acl_rule" "private_tier" {
   to_port        = each.value.to_port
 
 }
-
+data "aws_iam_policy_document" "s3_endpoint_policy" {
+  statement {
+    effect    = "Allow"
+    actions   = ["s3:GetObject"]
+    resources = ["arn:aws:s3:::al2023-repos-ca-central-1-de612dc2", "arn:aws:s3:::al2023-repos-ca-central-1-de612dc2/*"]
+    principals  {
+      type        = "*"
+      identifiers = ["*"]
+    }
+  }
+}
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.main.id
   service_name      = "com.amazonaws.ca-central-1.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = concat(aws_route_table.public_rts[*].id, aws_route_table.private_rts[*].id)
+  policy            = data.aws_iam_policy_document.s3_endpoint_policy.json
 }
 
 resource "aws_vpc_endpoint" "dynamo" {
