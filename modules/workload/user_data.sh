@@ -60,6 +60,11 @@ Group=workload-user
 WorkingDirectory=/opt/workload-service
 ExecStart=/usr/bin/python3 -u /opt/workload-service/app.py
 
+Environment="SecretARN=${key_arn}"
+Environment="DB_HOST=${db_host}"
+Environment="DB_NAME=${db_name}"
+Environment="AWS_REGION=ca-central-1"
+
 Restart=always
 RestartSec=3
 
