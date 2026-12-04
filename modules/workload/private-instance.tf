@@ -24,7 +24,11 @@ resource "aws_instance" "private_instance" {
   tags = {
     Name = "private-service-instance"
   }
-  user_data                   = file("${path.module}/user_data.sh")
+  user_data                   = templatefile("${path.module}/user_data.sh", {
+    key_arn = aws_db_instance.db.master_user_secret[0].secret_arn
+    db_host = aws_db_instance.db.address
+    db_name = aws_db_instance.db.db_name
+  })
   user_data_replace_on_change = true
   iam_instance_profile        = aws_iam_instance_profile.instance_profile.name
 
