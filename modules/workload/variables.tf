@@ -26,3 +26,7 @@ variable "boundary_policy" {
   type        = string
   description = "Permissions boundary policy"
 }
+variable "s3_prefix_list" {
+  type        = string
+  description = "S3 prefix id"
+}

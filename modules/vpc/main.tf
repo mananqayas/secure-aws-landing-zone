@@ -168,7 +168,7 @@ data "aws_iam_policy_document" "s3_endpoint_policy" {
     effect    = "Allow"
     actions   = ["s3:GetObject"]
     resources = ["arn:aws:s3:::al2023-repos-ca-central-1-de612dc2", "arn:aws:s3:::al2023-repos-ca-central-1-de612dc2/*"]
-    principals  {
+    principals {
       type        = "*"
       identifiers = ["*"]
     }
