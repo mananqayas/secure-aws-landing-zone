@@ -24,7 +24,7 @@ resource "aws_instance" "private_instance" {
   tags = {
     Name = "private-service-instance"
   }
-  user_data                   = templatefile("${path.module}/user_data.sh", {
+  user_data = templatefile("${path.module}/user_data.sh", {
     key_arn = aws_db_instance.db.master_user_secret[0].secret_arn
     db_host = aws_db_instance.db.address
     db_name = aws_db_instance.db.db_name
