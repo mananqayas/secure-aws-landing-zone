@@ -9,7 +9,7 @@ sudo useradd \
   workload-user
 
 sudo mkdir -p /opt/workload-service
-
+sudo dnf install -y python3-psycopg2
 cat > /opt/workload-service/app.py <<'EOF'
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
