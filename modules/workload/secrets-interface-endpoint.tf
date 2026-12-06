@@ -22,6 +22,19 @@ data "aws_vpc_endpoint_service" "secretsmanager" {
   service_type = "Interface"
 }
 
+data "aws_iam_policy_document" "secrets_interface_endpoint_policy" {
+  statement {
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = [aws_db_instance.db.master_user_secret[0].secret_arn]
+    principals {
+      type        = "AWS"
+      identifiers = [aws_iam_role.instance_profile_role.arn]
+    }
+
+    effect = "Allow"
+  }
+}
+
 resource "aws_vpc_endpoint" "secrets" {
   vpc_id              = var.vpc_id
   service_name        = data.aws_vpc_endpoint_service.secretsmanager.service_name
@@ -29,4 +42,5 @@ resource "aws_vpc_endpoint" "secrets" {
   subnet_ids          = [var.private_subnet_ids[0]]
   security_group_ids  = [aws_security_group.secretssg.id]
   private_dns_enabled = true
+  policy              = data.aws_iam_policy_document.secrets_interface_endpoint_policy.json
 }
