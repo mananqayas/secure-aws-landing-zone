@@ -121,24 +121,27 @@ def get_rds_credentials(secret_arn, region):
     return secret["username"], secret["password"]
 EOF
 cat > /opt/workload-service/app.py <<'EOF'
-import os
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse
-from psycopg2 import pool
-from aws_secrets import get_rds_credentials
 import json
+import os
+from decimal import Decimal, InvalidOperation
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from psycopg2 import pool
+from psycopg2.extras import RealDictCursor
+from urllib.parse import urlparse
+from aws_secrets import get_rds_credentials
 
 
-# 1. Fetch creds into memory on startup
+# 1. Fetch credentials from Secrets Manager into memory on startup
 #
 db_user, db_pass = get_rds_credentials(
   secret_arn=os.environ["SecretARN"],
   region=os.environ["AWS_REGION"]
 )
 
+# 2. Initialize thread-safe connection pool
 db_pool = pool.ThreadedConnectionPool(
   minconn=1,
-  maxconn=10,
+  maxconn=5,
   host=os.environ["DB_HOST"],
   dbname=os.environ["DB_NAME"],
   user=db_user,
@@ -146,9 +149,75 @@ db_pool = pool.ThreadedConnectionPool(
   sslmode="require"
 )
 
+
+def init_db():
+  """Create the orders table on startup if it does not already exist."""
+  create_table_sql = """
+    CREATE TABLE IF NOT EXISTS orders (
+      id SERIAL PRIMARY KEY,
+      customer_name VARCHAR(255) NOT NULL,
+      item VARCHAR(255) NOT NULL,
+      quantity INTEGER NOT NULL CHECK (quantity > 0),
+      price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  """
+  conn = db_pool.getconn()
+  try:
+    with conn.cursor() as cur:
+      cur.execute(create_table_sql)
+    conn.commit()
+    print("Database initialized: 'orders' table is ready.")
+  except Exception:
+    conn.rollback()
+    raise
+  finally:
+    db_pool.putconn(conn)
+
+
+def json_serializer(obj):
+  """Serialize Decimal and datetime objects returned by PostgreSQL."""
+  if isinstance(obj, Decimal):
+    return float(obj)
+  if hasattr(obj, "isoformat"):
+    return obj.isoformat()
+  raise TypeError(f"Type {type(obj)} not serializable")
+
+def validate_order_payload(data):
+  """Validate incoming POST /orders JSON payload. Returns (cleaned_data, error_msg)."""
+  if not isinstance(data, dict):
+    return None, "Request body must be a JSON object"
+  required_fields = ["customer_name", "item", "quantity", "price"]
+  missing = [f for f in required_fields if f is not in data or data[f] is None]
+  if missing:
+    return None, f"Missing required fields: {', '.join(missing)}"
+  customer_name = str(data["customer_name"]).strip()
+  item = str(data["item"]).strip()
+  if not customer_name or not item:
+    return None, "'customer_name' and 'item' must be non-empty strings."
+  # validate quantity (must be a positive integer, rejecting booleans)
+  quantity = data["quantity"]
+  if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <=0:
+    return None, "'quantity' must be a positive integer"
+  # Validate price (must be a non-negative number)
+  if isinstance(data["price"], bool):
+    return None, "'price' must be a valid non-negative number."
+  try:
+    price = Decimal(str(price))
+    if price < 0 or not price.is_finite():
+      return None, "'price' must be non-negative number."
+  except (InvalidOperation, ValueError):
+    return None, "'price' must be a valid non-negative number."
+  return {
+      "customer_name": customer_name,
+      "item": item,
+      "quantity": quantity,
+      "price", price
+    }, None
+
 class MultiRequestHandler(BaseHTTPRequestHandler):
   def _send_json(self, status_code, payload):
-    body = json.dumps(payload).encode("utf-8")
+    body = json.dumps(payload, default=json_serializer).encode("utf-8")
     self.send_response(status_code)
     self.send_header("Content-Type", "application/json; charset=utf-8")
     self.send_header("Content-Length", str(len(body)))
@@ -159,16 +228,84 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
     path = urlparse(self.path).path
     if path == "/":
       self._send_json(200, {"message": "Home endpoint"})
+
     elif path == "/health":
       self._send_json(200, {"status": "healthy"})
+
+    elif path == "/orders":
+      conn = db_pool.getconn()
+      try:
+        with conn.cursor(cursor_factory=RealDictCursor) as cur:
+          cur.execute(
+            """
+            SELECT id, customer_name, item, quantity, price, created_at
+            FROM orders
+            ORDER BY id DESC;
+            """
+            )
+          orders = cur.fetchall()
+        self._send_json(200, orders)
+      except Exception as e:
+        self._send_json(500, {"error": f"Database error: {str(e)}"})
+      finally:
+        db_pool.putconn(conn)
+        
     else:
       self._send_json(404, {"error": "Not Found"})
 
-
-server = ThreadingHTTPServer(("0.0.0.0", 8080), MultiRequestHandler)
-print("Server listening on port 8080")
-
-server.serve_forever()
+  def do_POST(self):
+    path = urlparse(self.path).path
+    if path != "/orders":
+      self._send_json(404, {"error": "Not found"})
+      return
+    
+    # Read and parse JSON body
+    content_length = int(self.headers.get("Content-Length", 0))
+    if content_length == 0:
+      self._send_json(400, {"error": "Empty request body"})
+      return
+    try:
+      raw_body = self.rfile.read(content_length).decode("utf-8")
+      payload = json.loads(raw_body)
+    except (UnicodeDecodeError, json.JSONDecodeError):
+      self._send_json(400, {"error": "Invalid JSON payload"})
+      return
+    
+    cleaned, err = validate_order_payload(payload)
+    if err:
+      self._send_json(400, {"error", err})
+      return
+    # Insert into PostgreSQL using parameterized query
+    conn = db_pool.getconn()
+    try:
+      with conn.cursor() as cur:
+        cur.execute(
+          """
+          INSERT INTO orders (customer_name, item, quantity, price)
+          VALUES (%s, %s, %s, %s)
+          RETURNING id, customer_name, item, quantity, price, created_at;
+          """,
+          (
+              cleaned["customer_name"],
+              cleaned["item"],
+              cleaned["quantity"],
+              cleaned["price"],
+          ),
+        )
+        new_order = cur.fetchone()
+      conn.commit()
+      self._send_json(201, new_order)
+    except Exception as e:
+      conn.rollback()
+      self._send_json(500, {"error": f"Database error: {e}"})
+    finally:
+      db_pool.putconn(conn)
+    
+if __name__ == "__main__":
+  init_db()
+  server = ThreadingHTTPServer(("0.0.0.0", 8080), MultiRequestHandler)
+  print("Server listening on port 8080...")
+  server.serve_forever()
 EOF
 
 sudo chown root:workload-user /opt/workload-service/app.py
