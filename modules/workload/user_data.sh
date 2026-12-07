@@ -44,7 +44,7 @@ def get_imds_credentials():
 
   # 3. Fetch temporary AWS credentials
   creds_req = urllib.request.Request(
-    f"{IMDS_BASE}/meta-data/iam/security-credentials/${role_name}",
+    f"{IMDS_BASE}/meta-data/iam/security-credentials/{role_name}",
     headers=headers
     )
   with urllib.request.urlopen(creds_req, timeout=2) as resp:
