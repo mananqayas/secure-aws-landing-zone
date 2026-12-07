@@ -68,7 +68,7 @@ def get_rds_credentials(secret_arn, region):
   service = "secretsmanager"
   host = f"secretsmanager.{region}.amazonaws.com"
   endpoint = f"https://{host}/"
-  target = "secretsmanager:GetSecretValue"
+  target = "secretsmanager.GetSecretValue"
   payload = json.dumps({"SecretId": secret_arn})
 
 
@@ -91,7 +91,7 @@ def get_rds_credentials(secret_arn, region):
   algorithm = "AWS4-HMAC-SHA256"
   credential_scope = f"{date_stamp}/{region}/{service}/aws4_request"
   req_hash = hashlib.sha256(canonical_request.encode("utf-8")).hexdigest()
-  string_to_hash = f"{algorithm}\n{amz_date}\n{credential_scope}\n{req_hash}"
+  string_to_sign = f"{algorithm}\n{amz_date}\n{credential_scope}\n{req_hash}"
 
   signing_key = _get_signature_key(secret_key, date_stamp, region, service)
   signature = hmac.new(
@@ -99,7 +99,7 @@ def get_rds_credentials(secret_arn, region):
 
   auth_header = (
         f"{algorithm} Credential={access_key}/{credential_scope}, "
-        f"SignedHeader={signed_headers}, Signature={signature}"
+        f"SignedHeaders={signed_headers}, Signature={signature}"
       )
   req = urllib.request.Request(
         endpoint,
@@ -119,7 +119,7 @@ def get_rds_credentials(secret_arn, region):
     data = json.loads(resp.read().decode("utf-8"))
     secret = json.loads(data["SecretString"])
     return secret["username"], secret["password"]
-'EOF'
+EOF
 cat > /opt/workload-service/app.py <<'EOF'
 import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
