@@ -10,10 +10,141 @@ sudo useradd \
 
 sudo mkdir -p /opt/workload-service
 sudo dnf install -y python3-psycopg2
+cat > /opt/workload-service/aws_secrets.py <<'EOF'
+import datetime
+import hashlib
+import hmac
+import json
+import urllib.request
+
+IMDS_BASE="http://169.254.169.254/latest"
+
+
+def get_imds_credentials():
+  # 1. Get IMDV2 session token
+  token_req = urllib.request.Request(
+      f"{IMDS_BASE}/api/token",
+      method="PUT",
+      headers={
+          "X-aws-ec2-metadata-token-ttl-seconds": "21600"
+          },
+    )
+  with urllib.request.urlopen(token_req, timeout=2) as resp:
+    imds_token = resp.read().decode("utf-8")
+
+  headers = {"X-aws-ec2-metadata-token": imds_token}
+
+  # 2. Get Attached IAM Role name
+  role_req = urllib.request.Request(
+      f"{IMDS_BASE}/meta-data/iam/security-credentials/",
+      headers=headers
+    )
+  with urllib.request.urlopen(role_req, timeout=2) as resp:
+    role_name = resp.read().decode("utf-8").strip()
+
+  # 3. Fetch temporary AWS credentials
+  creds_req = urllib.request.Request(
+    f"{IMDS_BASE}/meta-data/iam/security-credentials/${role_name}",
+    headers=headers
+    )
+  with urllib.request.urlopen(creds_req, timeout=2) as resp:
+    return json.loads(resp.read().decode("utf-8"))
+
+def _sign(key, msg):
+  return hmac.new(key, msg.encode("utf-8"), hashlib.sha256).digest()
+
+def _get_signature_key(secret_key, date_stamp, region, service):
+  k_date = _sign(("AWS4" + secret_key).encode("utf-8"), date_stamp)
+  k_region = _sign(k_date, region)
+  k_service = _sign(k_region, service)
+  return _sign(k_service, "aws4_request")
+  
+def get_rds_credentials(secret_arn, region):
+  creds = get_imds_credentials()
+  access_key = creds["AccessKeyId"]
+  secret_key = creds["SecretAccessKey"]
+  session_token = creds["Token"]
+
+  service = "secretsmanager"
+  host = f"secretsmanager.{region}.amazonaws.com"
+  endpoint = f"https://{host}/"
+  target = "secretsmanager:GetSecretValue"
+  payload = json.dumps({"SecretId": secret_arn})
+
+
+  now = datetime.datetime.now(datetime.timezone.utc)
+  amz_date = now.strftime("%Y%m%dT%H%M%SZ")
+  date_stamp = now.strftime("%Y%m%d")
+
+  # Canonical request
+  payload_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
+  canonical_headers = (
+        f"content-type:application/x-amz-json-1.1\n"
+        f"host:{host}\n"
+        f"x-amz-date:{amz_date}\n"
+        f"x-amz-security-token:{session_token}\n"
+        f"x-amz-target:{target}\n"
+      )
+  signed_headers = "content-type;host;x-amz-date;x-amz-security-token;x-amz-target"
+  canonical_request = (f"POST\n/\n\n{canonical_headers}\n{signed_headers}\n{payload_hash}")
+
+  algorithm = "AWS4-HMAC-SHA256"
+  credential_scope = f"{date_stamp}/{region}/{service}/aws4_request"
+  req_hash = hashlib.sha256(canonical_request.encode("utf-8")).hexdigest()
+  string_to_hash = f"{algorithm}\n{amz_date}\n{credential_scope}\n{req_hash}"
+
+  signing_key = _get_signature_key(secret_key, date_stamp, region, service)
+  signature = hmac.new(
+      signing_key, string_to_sign.encode("utf-8"), hashlib.sha256).hexdigest()
+
+  auth_header = (
+        f"{algorithm} Credential={access_key}/{credential_scope}, "
+        f"SignedHeader={signed_headers}, Signature={signature}"
+      )
+  req = urllib.request.Request(
+        endpoint,
+        data=payload.encode("utf-8"),
+        method="POST",
+        headers={
+          "Content-Type": "application/x-amz-json-1.1",
+          "X-Amz-Date": amz_date,
+          "X-Amz-Security-Token": session_token,
+          "X-Amz-Target": target,
+          "Authorization": auth_header,
+          
+          },
+         
+      )
+  with urllib.request.urlopen(req, timeout=2) as resp:
+    data = json.loads(resp.read().decode("utf-8"))
+    secret = json.loads(data["SecretString"])
+    return secret["username"], secret["password"]
+'EOF'
 cat > /opt/workload-service/app.py <<'EOF'
+import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
+from psycopg2 import pool
+from aws_secrets import get_rds_credentials
 import json
+
+
+# 1. Fetch creds into memory on startup
+#
+db_user, db_pass = get_rds_credentials(
+  secret_arn=os.environ["SecretARN"],
+  region=os.environ["AWS_REGION"]
+)
+
+db_pool = pool.ThreadedConnectionPool(
+  minconn=1,
+  maxconn=10,
+  host=os.environ["DB_HOST"],
+  dbname=os.environ["DB_NAME"],
+  user=db_user,
+  password=db_pass,
+  sslmode="require"
+)
 
 class MultiRequestHandler(BaseHTTPRequestHandler):
   def _send_json(self, status_code, payload):
@@ -28,7 +159,7 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
     path = urlparse(self.path).path
     if path == "/":
       self._send_json(200, {"message": "Home endpoint"})
-    if path == "/health":
+    elif path == "/health":
       self._send_json(200, {"status": "healthy"})
     else:
       self._send_json(404, {"error": "Not Found"})
