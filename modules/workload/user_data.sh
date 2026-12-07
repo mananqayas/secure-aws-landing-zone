@@ -174,6 +174,8 @@ EOF
 sudo chown root:workload-user /opt/workload-service/app.py
 sudo chmod 0750 /opt/workload-service/app.py
 sudo chown root:root /opt/workload-service
+sudo chown root:workload-user /opt/workload-service/aws_secrets.py
+sudo chmod 0750 /opt/workload-service/aws_secrets.py
 
 
 cat > /etc/systemd/system/myapi.service <<'SVCEOF'
