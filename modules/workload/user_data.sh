@@ -188,7 +188,7 @@ def validate_order_payload(data):
   if not isinstance(data, dict):
     return None, "Request body must be a JSON object"
   required_fields = ["customer_name", "item", "quantity", "price"]
-  missing = [f for f in required_fields if f is not in data or data[f] is None]
+  missing = [f for f in required_fields if f not in data or data[f] is None]
   if missing:
     return None, f"Missing required fields: {', '.join(missing)}"
   customer_name = str(data["customer_name"]).strip()
@@ -203,7 +203,7 @@ def validate_order_payload(data):
   if isinstance(data["price"], bool):
     return None, "'price' must be a valid non-negative number."
   try:
-    price = Decimal(str(price))
+    price = Decimal(str(data["price"]))
     if price < 0 or not price.is_finite():
       return None, "'price' must be non-negative number."
   except (InvalidOperation, ValueError):
@@ -273,7 +273,7 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
     
     cleaned, err = validate_order_payload(payload)
     if err:
-      self._send_json(400, {"error", err})
+      self._send_json(400, {"error": err})
       return
     # Insert into PostgreSQL using parameterized query
     conn = db_pool.getconn()
