@@ -212,7 +212,7 @@ def validate_order_payload(data):
       "customer_name": customer_name,
       "item": item,
       "quantity": quantity,
-      "price", price
+      "price": price
     }, None
 
 class MultiRequestHandler(BaseHTTPRequestHandler):
