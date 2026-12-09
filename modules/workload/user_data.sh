@@ -128,6 +128,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from psycopg2 import pool
 from psycopg2.extras import RealDictCursor
 from urllib.parse import urlparse
+import threading
 from aws_secrets import get_rds_credentials
 
 
@@ -149,6 +150,7 @@ db_pool = pool.ThreadedConnectionPool(
   sslmode="require"
 )
 
+db_semaphore = threading.BoundedSemaphore(5)
 
 def init_db():
   """Create the orders table on startup if it does not already exist."""
@@ -233,22 +235,23 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
       self._send_json(200, {"status": "healthy"})
 
     elif path == "/orders":
-      conn = db_pool.getconn()
-      try:
-        with conn.cursor(cursor_factory=RealDictCursor) as cur:
-          cur.execute(
-            """
-            SELECT id, customer_name, item, quantity, price, created_at
-            FROM orders
-            ORDER BY id DESC;
-            """
-            )
-          orders = cur.fetchall()
-        self._send_json(200, orders)
-      except Exception as e:
-        self._send_json(500, {"error": f"Database error: {str(e)}"})
-      finally:
-        db_pool.putconn(conn)
+      with db_semaphore:
+        conn = db_pool.getconn()
+        try:
+          with conn.cursor(cursor_factory=RealDictCursor) as cur:
+            cur.execute(
+              """
+              SELECT id, customer_name, item, quantity, price, created_at
+              FROM orders
+              ORDER BY id DESC;
+              """
+              )
+            orders = cur.fetchall()
+          self._send_json(200, orders)
+        except Exception as e:
+          self._send_json(500, {"error": f"Database error: {str(e)}"})
+        finally:
+          db_pool.putconn(conn)
         
     else:
       self._send_json(404, {"error": "Not Found"})
@@ -276,30 +279,31 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
       self._send_json(400, {"error": err})
       return
     # Insert into PostgreSQL using parameterized query
-    conn = db_pool.getconn()
-    try:
-      with conn.cursor() as cur:
-        cur.execute(
-          """
-          INSERT INTO orders (customer_name, item, quantity, price)
-          VALUES (%s, %s, %s, %s)
-          RETURNING id, customer_name, item, quantity, price, created_at;
-          """,
-          (
-              cleaned["customer_name"],
-              cleaned["item"],
-              cleaned["quantity"],
-              cleaned["price"],
-          ),
-        )
-        new_order = cur.fetchone()
-      conn.commit()
-      self._send_json(201, new_order)
-    except Exception as e:
-      conn.rollback()
-      self._send_json(500, {"error": f"Database error: {e}"})
-    finally:
-      db_pool.putconn(conn)
+    with db_semaphore:
+      conn = db_pool.getconn()
+      try:
+        with conn.cursor() as cur:
+          cur.execute(
+            """
+            INSERT INTO orders (customer_name, item, quantity, price)
+            VALUES (%s, %s, %s, %s)
+            RETURNING id, customer_name, item, quantity, price, created_at;
+            """,
+            (
+                cleaned["customer_name"],
+                cleaned["item"],
+                cleaned["quantity"],
+                cleaned["price"],
+            ),
+          )
+          new_order = cur.fetchone()
+        conn.commit()
+        self._send_json(201, new_order)
+      except Exception as e:
+        conn.rollback()
+        self._send_json(500, {"error": f"Database error: {e}"})
+      finally:
+        db_pool.putconn(conn)
     
 if __name__ == "__main__":
   init_db()

@@ -4,6 +4,7 @@ data "aws_ssm_parameter" "al2023_ami" {
 
 }
 resource "aws_instance" "private_instance" {
+  depends_on                  = [aws_db_instance.db]
   associate_public_ip_address = false
   ami                         = data.aws_ssm_parameter.al2023_ami.value
   vpc_security_group_ids      = [aws_security_group.instance_sg.id]
