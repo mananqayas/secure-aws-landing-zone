@@ -10,12 +10,50 @@ sudo useradd \
 
 sudo mkdir -p /opt/workload-service
 sudo dnf install -y python3-psycopg2
+cat > /opt/workload-service/db_manager.py <<'EOF'
+import os
+import threading
+import time
+from contextlib import contextmanager
+
+import psycopg2
+from psycopg2 import pool
+from aws_secrets import get_rds_credentials
+
+class DBManager:
+  def __init__(self):
+    self.lock = threading.Lock()
+    self.refresh_lock = threading.Lock()
+    self.current = self.__new_pool()
+    self.active = {self.current: 0}
+    self.retired = set()
+  def __new_pool():
+    user, password = get_rds_credentials(
+        os.environ["SecretARN"],
+        os.environ["AWS_REGION"]
+    )
+    return pool.ThreadedConnectionPool(
+        minconn=1,
+        maxconn=5,
+        host=os.environ["DB_HOST"],
+        dbname=os.environ["DB_NAME"],
+        user=user,
+        password=password,
+        sslmode="required",
+        connectt_timeout=5
+        )
+        
+db_manager = DBManager()
+EOF
 cat > /opt/workload-service/aws_secrets.py <<'EOF'
 import datetime
 import hashlib
 import hmac
 import json
 import urllib.request
+
+
+
 
 IMDS_BASE="http://169.254.169.254/latest"
 
