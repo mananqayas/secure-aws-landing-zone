@@ -1,5 +1,5 @@
 resource "aws_lb" "workload_lb" {
-  depends_on         = [aws_db_instance.db]
+  depends_on         = [aws_instance.private_instance]
   name               = "workload-${var.is_prod ? "prod" : "dev"}-lb"
   internal           = false
   load_balancer_type = "application"
