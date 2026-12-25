@@ -85,9 +85,9 @@ class DBManager:
       
 db_manager = DBManager()
 EOF
-chown root:workload-user db_manager.py
-chmod +x db_manager.py
-chmod 750 db_manager.py
+sudo chown root:workload-user /opt/workload-service/db_manager.py
+sudo chmod +x /opt/workload-service/db_manager.py
+sudo chmod 0750 /opt/workload-service/db_manager.py
 cat > /opt/workload-service/aws_secrets.py <<'EOF'
 import datetime
 import hashlib
