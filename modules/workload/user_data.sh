@@ -232,28 +232,25 @@ db_pool = pool.ThreadedConnectionPool(
 db_semaphore = threading.BoundedSemaphore(5)
 
 def init_db():
-  """Create the orders table on startup if it does not already exist."""
-  create_table_sql = """
-    CREATE TABLE IF NOT EXISTS orders (
-      id SERIAL PRIMARY KEY,
-      customer_name VARCHAR(255) NOT NULL,
-      item VARCHAR(255) NOT NULL,
-      quantity INTEGER NOT NULL CHECK (quantity > 0),
-      price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-  """
-  conn = db_pool.getconn()
-  try:
-    with conn.cursor() as cur:
-      cur.execute(create_table_sql)
-    conn.commit()
-    print("Database initialized: 'orders' table is ready.")
+  with db_manager.connection() as conn:
+    try:
+      with conn.cursor() as cur:
+        """Create the orders table on startup if it does not already exist."""
+        create_table_sql = """
+          CREATE TABLE IF NOT EXISTS orders (
+            id SERIAL PRIMARY KEY,
+            customer_name VARCHAR(255) NOT NULL,
+            item VARCHAR(255) NOT NULL,
+            quantity INTEGER NOT NULL CHECK (quantity > 0),
+            price NUMERIC(10,2) NOT NULL CHECK (price >= 0),
+            created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          );
+        """
+      conn.commit()
+      print("Database initialized: 'orders' table is ready.")
   except Exception:
     conn.rollback()
     raise
-  finally:
-    db_pool.putconn(conn)
 
 
 def json_serializer(obj):
