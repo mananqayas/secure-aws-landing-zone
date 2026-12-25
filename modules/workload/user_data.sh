@@ -12,6 +12,7 @@ sudo mkdir -p /opt/workload-service
 sudo dnf install -y python3-psycopg2
 cat > /opt/workload-service/db_manager.py <<'EOF'
 import os
+import logging
 import threading
 import time
 from contextlib import contextmanager
@@ -19,7 +20,7 @@ from contextlib import contextmanager
 import psycopg2
 from psycopg2 import pool
 from aws_secrets import get_rds_credentials
-
+logger = logging.getLogger("payment_service.db")
 class DBManager:
   def __init__(self):
     self.lock = threading.Lock()
@@ -28,11 +29,16 @@ class DBManager:
     self.active = {self.current: 0}
     self.retired = set()
   def _new_pool(self):
+    logger.info("Fetching RDS credentials from Secrets Manager")
     user, password = get_rds_credentials(
         os.environ["SecretARN"],
         os.environ["AWS_REGION"]
     )
-    return pool.ThreadedConnectionPool(
+    logger.info(
+        "Creating PostgreSQL pool: host=%s minconn=1 maxconn=5",
+        os.environ["DB_HOST"]
+      )
+    new_pool = pool.ThreadedConnectionPool(
         minconn=1,
         maxconn=5,
         host=os.environ["DB_HOST"],
@@ -40,8 +46,15 @@ class DBManager:
         user=user,
         password=password,
         sslmode="require",
-        connect_timeout=5
+        connect_timeout=5,
+        application_name="payment-service"
         )
+    logger.info(
+        "PostgreSQL pool created: pool_id=%s",
+        hex(id(new_pool))
+      )
+    return new_pool
+    
   def _release(self, selected):
     close_pool = False
     with self.lock:
@@ -60,8 +73,23 @@ class DBManager:
       with self.lock:
         selected = self.current
         self.active[selected] += 1
+        active_count = self.active[selected]
+      logger.info(
+          "POOL_SELECTED pool=%s active=%d",
+          hex(id(selected)),
+          active_count
+        )
       try:
+        logger.info(
+              "BORROW_START pool=%s",
+              hex(id(selected))
+          )
         conn = selected.getconn()
+        logger.info(
+            "BORROW_SUCCESS pool=%s, backend_pid=%s",
+            hex(id(selected)),
+            conn.get_backend_pid()
+          )
         break
       except psycopg2.OperationalError as exc:
         self._release(selected)
@@ -79,6 +107,10 @@ class DBManager:
       yield conn
     finally:
       try:
+        logger.info(
+            "CONNECTION_RETURNED pool=%s",
+            hex(id(selected))
+          )
         selected.putconn(conn)
       finally:
         self._release(selected)
@@ -212,6 +244,15 @@ from urllib.parse import urlparse
 import threading
 from aws_secrets import get_rds_credentials
 from db_manager import db_manager
+import logging
+import sys
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s [%(threadName)s %(name)s: %(message)s]",
+    stream=sys.stdout,
+    force=True
+  )
 
 
 # 1. Fetch credentials from Secrets Manager into memory on startup
