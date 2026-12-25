@@ -24,10 +24,10 @@ class DBManager:
   def __init__(self):
     self.lock = threading.Lock()
     self.refresh_lock = threading.Lock()
-    self.current = self.__new_pool()
+    self.current = self._new_pool()
     self.active = {self.current: 0}
     self.retired = set()
-  def __new_pool():
+  def _new_pool(self):
     user, password = get_rds_credentials(
         os.environ["SecretARN"],
         os.environ["AWS_REGION"]
@@ -39,8 +39,8 @@ class DBManager:
         dbname=os.environ["DB_NAME"],
         user=user,
         password=password,
-        sslmode="required",
-        connectt_timeout=5
+        sslmode="require",
+        connect_timeout=5
         )
   def _release(self, selected):
     close_pool = False
