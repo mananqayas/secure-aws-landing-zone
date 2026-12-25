@@ -42,7 +42,47 @@ class DBManager:
         sslmode="required",
         connectt_timeout=5
         )
-        
+  def _release(self, selected):
+    close_pool = False
+    with self.lock:
+      self.active[selected] -= 1
+      if (selected in self.retired and self.active[selected] == 0):
+        self.retired.remove(selected)
+        del self.active[selected]
+        close_pool = True
+    if close_pool:
+      selected.closeall()
+  @contextmanager
+  def connection(self):
+    selected = None
+    conn = None
+    for attempt in range(2):
+      with self.lock:
+        selected = self.current
+        self.active[selected] += 1
+      try:
+        conn = selected.getconn()
+        break
+      except psycopg2.OperationalError as exc:
+        self._release(selected)
+
+        # PostgreSQL invalid_password
+        if exec.pgcode != "28P01" or attempt == 1:
+          raise
+        self.refresh(selected)
+      except Exception:
+        self._release(selected)
+        raise
+    else:
+      raise RuntimeError("Database connection unavailable")
+    try:
+      yield conn
+    finally:
+      try:
+        selected.putconn(conn)
+      finally:
+        self._release(selected)
+      
 db_manager = DBManager()
 EOF
 cat > /opt/workload-service/aws_secrets.py <<'EOF'
@@ -168,6 +208,7 @@ from psycopg2.extras import RealDictCursor
 from urllib.parse import urlparse
 import threading
 from aws_secrets import get_rds_credentials
+from db_manager import db_manager
 
 
 # 1. Fetch credentials from Secrets Manager into memory on startup
@@ -273,23 +314,23 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
       self._send_json(200, {"status": "healthy"})
 
     elif path == "/orders":
-      with db_semaphore:
-        conn = db_pool.getconn()
-        try:
-          with conn.cursor(cursor_factory=RealDictCursor) as cur:
-            cur.execute(
-              """
-              SELECT id, customer_name, item, quantity, price, created_at
-              FROM orders
-              ORDER BY id DESC;
-              """
-              )
-            orders = cur.fetchall()
-          self._send_json(200, orders)
-        except Exception as e:
-          self._send_json(500, {"error": f"Database error: {str(e)}"})
-        finally:
-          db_pool.putconn(conn)
+      try:
+        with db_semaphore:
+          with db_manager.connection() as conn:
+            with conn.cursor(cursor_factory=RealDictCursor) as cur:
+              cur.execute("""
+                  SELECT id, customer_name, item, quantity, price, created_at
+                  FROM orders
+                  ORDER BY id DESC;
+                """)
+              orders = cur.fetchall()
+            conn.rollback() # End read-only transaction
+        self._send_json(200, orders)
+      except Exception:
+        self._send_json(
+              503, {"error": "Database temporarily unavailable"}
+          )
+    
         
     else:
       self._send_json(404, {"error": "Not Found"})
@@ -318,30 +359,33 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
       return
     # Insert into PostgreSQL using parameterized query
     with db_semaphore:
-      conn = db_pool.getconn()
       try:
-        with conn.cursor() as cur:
-          cur.execute(
-            """
-            INSERT INTO orders (customer_name, item, quantity, price)
-            VALUES (%s, %s, %s, %s)
-            RETURNING id, customer_name, item, quantity, price, created_at;
-            """,
-            (
-                cleaned["customer_name"],
-                cleaned["item"],
-                cleaned["quantity"],
-                cleaned["price"],
-            ),
-          )
-          new_order = cur.fetchone()
-        conn.commit()
+        with db_manager.connection() as conn:
+          try:
+            with conn.cursor() as cur:
+              cur.execute(
+                """
+                INSERT INTO orders (customer_name, item, quantity, price)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id, customer_name, item, quantity, price, created_at;
+                """,
+                (
+                    cleaned["customer_name"],
+                    cleaned["item"],
+                    cleaned["quantity"],
+                    cleaned["price"],
+                ),
+              )
+              new_order = cur.fetchone()
+            conn.commit()
+          except Exception:
+            conn.rollback()
+            raise
         self._send_json(201, new_order)
-      except Exception as e:
-        conn.rollback()
-        self._send_json(500, {"error": f"Database error: {e}"})
-      finally:
-        db_pool.putconn(conn)
+      except Exception:
+        self._send_json(
+          503, {"error": "Database operation failed"}
+          )
     
 if __name__ == "__main__":
   init_db()
