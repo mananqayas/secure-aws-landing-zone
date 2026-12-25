@@ -85,6 +85,9 @@ class DBManager:
       
 db_manager = DBManager()
 EOF
+chown root:workload-user db_manager.py
+chmod +x db_manager.py
+chmod 750 db_manager.py
 cat > /opt/workload-service/aws_secrets.py <<'EOF'
 import datetime
 import hashlib
@@ -248,9 +251,9 @@ def init_db():
         """
       conn.commit()
       print("Database initialized: 'orders' table is ready.")
-  except Exception:
-    conn.rollback()
-    raise
+    except Exception:
+      conn.rollback()
+      raise
 
 
 def json_serializer(obj):
