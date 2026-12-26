@@ -159,27 +159,27 @@ class DBManager:
         finally:
           self._release(selected)
         raise
+    try:
+      yield conn
+    finally:
       try:
-        yield conn
+        # Discard a connection left in a failed
+        # transaction or a broken connection
+        discard = (
+                  conn.close != 0
+                  or conn.get_transaction_status()
+                  != psycopg2.extensions.TRANSACTION_STATUS_IDLE
+                )
+        selected.putconn(conn, close=discard)
+        logger.info(
+            "CONNECTION_RETURNED pool=%s discarded=%s",
+            hex(id(selected)), discard
+          )
       finally:
-        try:
-          # Discard a connection left in a failed
-          # transaction or a broken connection
-          discard = (
-                    conn.close != 0
-                    or conn.get_transaction_status()
-                    != psycopg2.extensions.TRANSACTION_STATUS_IDLE
-                  )
-          selected.putconn(conn, close=discard)
-          logger.info(
-              "CONNECTION_RETURNED pool=%s discarded=%s",
-              hex(id(selected)), discard
-            )
-        finally:
-          self._release(selected)
-      return
-    raise psycopg2.OperationalError(
-      "Database connection unavailable after retries"
+         self._release(selected)
+     return
+  raise psycopg2.OperationalError(
+    "Database connection unavailable after retries"
         )
       
 db_manager = DBManager()
