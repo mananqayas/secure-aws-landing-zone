@@ -18,24 +18,38 @@ import time
 from contextlib import contextmanager
 
 import psycopg2
-from psycopg2 import pool
+from psycopg2 import pool, extensions
+
 from aws_secrets import get_rds_credentials
+
 logger = logging.getLogger("payment_service.db")
+
 class DBManager:
   def __init__(self):
     self.lock = threading.Lock()
     self.refresh_lock = threading.Lock()
+    
+    # Create the initial pool during applications startup.
     self.current = self._new_pool()
+
+    # Number of requests using a reserving pool.
     self.active = {self.current: 0}
+
+    # Pools that must no longer serve new requests
     self.retired = set()
+    logger.info("DB_MANAGER_READY pool=%s", hex(id(self.current)))
   
   def _new_pool(self):
     logger.info("SECRET_FETCH_START")
+
     user, password = get_rds_credentials(
         os.environ["SecretARN"],
         os.environ["AWS_REGION"]
     )
+
     logger.info("SECRET_FETCH_SUCCESS")
+    logger.info("POOL_CREATE_START")
+
     new_pool = pool.ThreadedConnectionPool(
         minconn=1,
         maxconn=5,
@@ -45,77 +59,131 @@ class DBManager:
         password=password,
         sslmode="require",
         connect_timeout=5,
-        application_name="payment-service"
+        application_name="myapi-service"
         )
-    logger.info(
-        "POOL_CREATED: id=%s",
-        hex(id(new_pool))
-      )
+
+    logger.info("POOL_CREATED: pool=%s minconn=1 maxconn=5", hex(id(new_pool)))
+
     return new_pool
     
   def _release(self, selected):
     close_pool = False
-    logger.warning("RETIRED_POOL_CLOSING")
+
     with self.lock:
       self.active[selected] -= 1
-      if (selected in self.retired and self.active[selected] == 0):
+      remaining = self.active[selected]
+
+      if (selected in self.retired and remaining == 0):
         self.retired.remove(selected)
         del self.active[selected]
         close_pool = True
-        logger.warning("RETIRED_POOL_CLOSED")
+
+    logger.warning("POOL_RELEASE pool=%s remaining=%d", hex(id(selected)), remaining)
+
     if close_pool:
+      logger.warning("RETIRED_POOL_CLOSING pool=%s", hex(id(selected)))
+
       selected.closeall()
+
+      logger.warning("RETIRED_POOL_CLOSED pool=%s", hex(id(selected)))
+
   def refresh(self, failed_pool):
     logger.warning("REFRESH_REQUESTED pool=%s", hex(id(failed_pool)))
+    
+    # Prevent multiple threads from refreshing at once.
     with self.refresh_lock:
+
       with self.lock:
         if failed_pool is not self.current:
           logger.info(
-              "REFRESH_SKIPPED current_pool_already_changed"
+              "REFRESH_SKIPPED already_replaced"
             )
           return
+
       new_pool = None
+
+      # Retry during a possible rotation transition
       for attempt in range(3):
         try:
           logger.info("REFRESH_ATTEMPT number=%d", attempt + 1)
+
           new_pool = self._new_pool()
           break
+
         except psycopg2.OperationalError:
           logger.warning("REFRESH_CONNECT_FAILED attempt=%d", attempt + 1)
+
           if attempt == 2:
             raise
+
           time.sleep(attempt + 1)
+      # Atomically switch which pool new requests use
       with self.lock:
         old_pool = self.current
         self.current = new_pool
+
         self.active[new_pool] = 0
         self.retired.add(old_pool)
+
         close_old = self.active[old_pool] == 0
+
         if close_old:
           self.retired.remove(old_pool)
           del self.active[old_pool]
+
       logger.warning("POOL_SWITCH old=%s new=%s", hex(id(old_pool)), hex(id(new_pool)))
+
       if close_old:
         logger.warning("RETIRED_POOL_CLOSING pool=%s", hext(id(old_pool)))
+
         old_pool.closeall()
+
         logger.warning("RETIRED_POOL_CLOSED pool=%s", hex(id(old_pool)))
+  @staticmethod
+  def _is_auth_failure(exc):
+    # SQLSTATE 28P01 = invalid_password
+    if exc.pgcode == "28P01":
+      return True
+    
+    # Some connection-establishment failures have
+    # no SQLState exposed by psycopg2/libpq.
+    return (
+        exc.pgcode is None
+        and "password authentication failed"
+        in str(exc).lower()
+      )
   @contextmanager
   def connection(self):
-    for attempt in range(2):
+    # Retry only connection acquisition/validation
+    # Never automatically replay the caller's SQL
+    for attempt in range(3):
+      
       with self.lock:
         selected = self.current
         self.active[selected] += 1
+
       conn = None
+
+      logger.info("POOL_SELECTED pool=%s attempt=%d", hex(id(selected)), attempt + 1)
+
       try:
         logger.info(
               "BORROW_START pool=%s",
               hex(id(selected))
           )
         conn = selected.getconn()
+        
+        # A borrowed connection might have become
+        # unusable while sitting idle in the pool.
+        if conn.closed:
+          raise psycopg2.OperationalError("Borrowed PostgreSQL connection is closed")
 
-        # Validate the borrowed connection
+
+        # Verify that the session is usable
         with conn.cursor() as cur:
           cur.execute("SELECT 1")
+
+        # End the health-check transition
         conn.rollback()
 
         logger.info(
@@ -123,35 +191,30 @@ class DBManager:
             hex(id(selected)),
             conn.get_backend_pid()
           )
-        break
   
       except psycopg2.OperationalError as exc:
         logger.warning(
-              "CONNECTION_FAILED pool=%s sqlstate=%s error=%s",
-              hex(id(selected)), exc.pgcode,
-              type(exc).__name__
+              "CONNECTION_FAILED pool=%s sqlstate=%s",
+              hex(id(selected)), exc.pgcode
           )
-        # Connection establishment errors sometimes
-        # have no SQLSTATE in psycopg2
-        auth_failed = (
-              exc.pgcode == "28P01"
-              or (
-                exc.pgcode is None and "password authentication failed" in str(exc).lower()
-              )
-          )
+
         try:
           if conn is not None:
             selected.putconn(conn, close=True)
         finally:
             selected._release(selected)
-        if auth_failed:
+        if self._is_auth_failure(exc):
           logger.warning("AUTH_FAILURE_REFRESH_TRIGGERED")
           self.refresh(selected)
+
         elif attempt == 2:
           raise
+
         else:
           logger.warning("BROKEN_CONNECTION_RETRY")
+  
         continue
+
       except Exception:
         try:
           if conn is not None:
@@ -159,6 +222,7 @@ class DBManager:
         finally:
           self._release(selected)
         raise
+    # The connection is healthy and ready for app.py
     try:
       yield conn
     finally:
@@ -170,17 +234,19 @@ class DBManager:
                   or conn.get_transaction_status()
                   != psycopg2.extensions.TRANSACTION_STATUS_IDLE
                 )
+
         selected.putconn(conn, close=discard)
+
         logger.info(
             "CONNECTION_RETURNED pool=%s discarded=%s",
             hex(id(selected)), discard
           )
       finally:
          self._release(selected)
-     return
-  raise psycopg2.OperationalError(
-    "Database connection unavailable after retries"
-        )
+      return
+    raise psycopg2.OperationalError(
+      "Database connection unavailable after retries"
+          )
       
 db_manager = DBManager()
 EOF
