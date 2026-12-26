@@ -28,16 +28,14 @@ class DBManager:
     self.current = self._new_pool()
     self.active = {self.current: 0}
     self.retired = set()
+  
   def _new_pool(self):
-    logger.info("Fetching RDS credentials from Secrets Manager")
+    logger.info("SECRET_FETCH_START")
     user, password = get_rds_credentials(
         os.environ["SecretARN"],
         os.environ["AWS_REGION"]
     )
-    logger.info(
-        "Creating PostgreSQL pool: host=%s minconn=1 maxconn=5",
-        os.environ["DB_HOST"]
-      )
+    logger.info("SECRET_FETCH_SUCCESS")
     new_pool = pool.ThreadedConnectionPool(
         minconn=1,
         maxconn=5,
@@ -50,70 +48,139 @@ class DBManager:
         application_name="payment-service"
         )
     logger.info(
-        "PostgreSQL pool created: pool_id=%s",
+        "POOL_CREATED: id=%s",
         hex(id(new_pool))
       )
     return new_pool
     
   def _release(self, selected):
     close_pool = False
+    logger.warning("RETIRED_POOL_CLOSING")
     with self.lock:
       self.active[selected] -= 1
       if (selected in self.retired and self.active[selected] == 0):
         self.retired.remove(selected)
         del self.active[selected]
         close_pool = True
+        logger.warning("RETIRED_POOL_CLOSED")
     if close_pool:
       selected.closeall()
+  def refresh(self, failed_pool):
+    logger.warning("REFRESH_REQUESTED pool=%s", hex(id(failed_pool)))
+    with self.refresh_lock:
+      with self.lock:
+        if failed_pool is not self.current:
+          logger.info(
+              "REFRESH_SKIPPED current_pool_already_changed"
+            )
+          return
+      new_pool = None
+      for attempt in range(3):
+        try:
+          logger.info("REFRESH_ATTEMPT number=%d", attempt + 1)
+          new_pool = self._new_pool()
+          break
+        except psycopg2.OperationalError:
+          logger.warning("REFRESH_CONNECT_FAILED attempt=%d", attempt + 1)
+          if attempt == 2:
+            raise
+          time.sleep(attempt + 1)
+      with self.lock:
+        old_pool = self.current
+        self.current = new_pool
+        self.active[new_pool] = 0
+        self.retired.add(old_pool)
+        close_old = self.active[old_pool] == 0
+        if close_old:
+          self.retired.remove(old_pool)
+          del self.active[old_pool]
+      logger.warning("POOL_SWITCH old=%s new=%s", hex(id(old_pool)), hex(id(new_pool)))
+      if close_old:
+        logger.warning("RETIRED_POOL_CLOSING pool=%s", hext(id(old_pool)))
+        old_pool.closeall()
+        logger.warning("RETIRED_POOL_CLOSED pool=%s", hex(id(old_pool)))
   @contextmanager
   def connection(self):
-    selected = None
-    conn = None
     for attempt in range(2):
       with self.lock:
         selected = self.current
         self.active[selected] += 1
-        active_count = self.active[selected]
-      logger.info(
-          "POOL_SELECTED pool=%s active=%d",
-          hex(id(selected)),
-          active_count
-        )
+      conn = None
       try:
         logger.info(
               "BORROW_START pool=%s",
               hex(id(selected))
           )
         conn = selected.getconn()
+
+        # Validate the borrowed connection
+        with conn.cursor() as cur:
+          cur.execute("SELECT 1")
+        conn.rollback()
+
         logger.info(
             "BORROW_SUCCESS pool=%s, backend_pid=%s",
             hex(id(selected)),
             conn.get_backend_pid()
           )
         break
+  
       except psycopg2.OperationalError as exc:
-        self._release(selected)
-
-        # PostgreSQL invalid_password
-        if exec.pgcode != "28P01" or attempt == 1:
-          raise
-        self.refresh(selected)
-      except Exception:
-        self._release(selected)
-        raise
-    else:
-      raise RuntimeError("Database connection unavailable")
-    try:
-      yield conn
-    finally:
-      try:
-        logger.info(
-            "CONNECTION_RETURNED pool=%s",
-            hex(id(selected))
+        logger.warning(
+              "CONNECTION_FAILED pool=%s sqlstate=%s error=%s",
+              hex(id(selected)), exc.pgcode,
+              type(exc).__name__
           )
-        selected.putconn(conn)
+        # Connection establishment errors sometimes
+        # have no SQLSTATE in psycopg2
+        auth_failed = (
+              exc.pgcode == "28P01"
+              or (
+                exc.pgcode is None and "password authentication failed" in str(exc).lower()
+              )
+          )
+        try:
+          if conn is not None:
+            selected.putconn(conn, close=True)
+        finally:
+            selected._release(selected)
+        if auth_failed:
+          logger.warning("AUTH_FAILURE_REFRESH_TRIGGERED")
+          self.refresh(selected)
+        elif attempt == 2:
+          raise
+        else:
+          logger.warning("BROKEN_CONNECTION_RETRY")
+        continue
+      except Exception:
+        try:
+          if conn is not None:
+            selected.putconn(conn, close=True)
+        finally:
+          self._release(selected)
+        raise
+      try:
+        yield conn
       finally:
-        self._release(selected)
+        try:
+          # Discard a connection left in a failed
+          # transaction or a broken connection
+          discard = (
+                    conn.close != 0
+                    or conn.get_transaction_status()
+                    != psycopg2.extensions.TRANSACTION_STATUS_IDLE
+                  )
+          selected.putconn(conn, close=discard)
+          logger.info(
+              "CONNECTION_RETURNED pool=%s discarded=%s",
+              hex(id(selected)), discard
+            )
+        finally:
+          self._release(selected)
+      return
+    raise psycopg2.OperationalError(
+      "Database connection unavailable after retries"
+        )
       
 db_manager = DBManager()
 EOF
@@ -243,7 +310,6 @@ from psycopg2.extras import RealDictCursor
 from urllib.parse import urlparse
 import threading
 from aws_secrets import get_rds_credentials
-from db_manager import db_manager
 import logging
 import sys
 
@@ -253,6 +319,7 @@ logging.basicConfig(
     stream=sys.stdout,
     force=True
   )
+from db_manager import db_manager
 
 
 # 1. Fetch credentials from Secrets Manager into memory on startup
