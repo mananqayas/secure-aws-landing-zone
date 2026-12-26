@@ -134,7 +134,7 @@ class DBManager:
       logger.warning("POOL_SWITCH old=%s new=%s", hex(id(old_pool)), hex(id(new_pool)))
 
       if close_old:
-        logger.warning("RETIRED_POOL_CLOSING pool=%s", hext(id(old_pool)))
+        logger.warning("RETIRED_POOL_CLOSING pool=%s", hex(id(old_pool)))
 
         old_pool.closeall()
 
@@ -202,7 +202,7 @@ class DBManager:
           if conn is not None:
             selected.putconn(conn, close=True)
         finally:
-            selected._release(selected)
+            self._release(selected)
         if self._is_auth_failure(exc):
           logger.warning("AUTH_FAILURE_REFRESH_TRIGGERED")
           self.refresh(selected)
@@ -223,30 +223,30 @@ class DBManager:
           self._release(selected)
         raise
     # The connection is healthy and ready for app.py
-    try:
-      yield conn
-    finally:
       try:
-        # Discard a connection left in a failed
-        # transaction or a broken connection
-        discard = (
-                  conn.close != 0
-                  or conn.get_transaction_status()
-                  != psycopg2.extensions.TRANSACTION_STATUS_IDLE
-                )
-
-        selected.putconn(conn, close=discard)
-
-        logger.info(
-            "CONNECTION_RETURNED pool=%s discarded=%s",
-            hex(id(selected)), discard
-          )
+        yield conn
       finally:
-         self._release(selected)
-      return
-    raise psycopg2.OperationalError(
-      "Database connection unavailable after retries"
-          )
+        try:
+          # Discard a connection left in a failed
+          # transaction or a broken connection
+          discard = (
+                    conn.closed != 0
+                    or conn.get_transaction_status()
+                    != psycopg2.extensions.TRANSACTION_STATUS_IDLE
+                  )
+
+          selected.putconn(conn, close=discard)
+
+          logger.info(
+              "CONNECTION_RETURNED pool=%s discarded=%s",
+              hex(id(selected)), discard
+            )
+        finally:
+          self._release(selected)
+        return
+      raise psycopg2.OperationalError(
+        "Database connection unavailable after retries"
+            )
       
 db_manager = DBManager()
 EOF
@@ -395,16 +395,6 @@ db_user, db_pass = get_rds_credentials(
   region=os.environ["AWS_REGION"]
 )
 
-# 2. Initialize thread-safe connection pool
-db_pool = pool.ThreadedConnectionPool(
-  minconn=1,
-  maxconn=5,
-  host=os.environ["DB_HOST"],
-  dbname=os.environ["DB_NAME"],
-  user=db_user,
-  password=db_pass,
-  sslmode="require"
-)
 
 db_semaphore = threading.BoundedSemaphore(5)
 
@@ -423,6 +413,7 @@ def init_db():
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
           );
         """
+        cur.execute(create_table_sql)
       conn.commit()
       print("Database initialized: 'orders' table is ready.")
     except Exception:
@@ -504,6 +495,7 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
         self._send_json(
               503, {"error": "Database temporarily unavailable"}
           )
+        logging.exception("GET_ORDERS_FAILED")
     
         
     else:
@@ -557,6 +549,7 @@ class MultiRequestHandler(BaseHTTPRequestHandler):
             raise
         self._send_json(201, new_order)
       except Exception:
+        logging.exception("POST_ORDERS_FAILED")
         self._send_json(
           503, {"error": "Database operation failed"}
           )
