@@ -27,3 +27,27 @@ resource "aws_iam_role_policy_attachment" "backup_role_policy_attachment" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSBackupServiceRolePolicyForBackup"
 
 }
+
+
+resource "aws_backup_plan" "rds_plan" {
+  name = "dev-rds-daily-plan"
+
+  rule {
+    rule_name         = "daily-backup-rule"
+    target_vault_name = aws_backup_vault.backup_vault.name
+    schedule          = "cron(0 5 * * ? *)" # Runs daily at 05:00 UTC
+
+    lifecycle {
+      delete_after = 7 # Retain dev backups for 7 days
+    }
+  }
+}
+
+# resource "aws_backup_selection" "rds_selection" {
+#   name         = "dev-rds-selection"
+#   iam_role_arn = aws_iam_role.backup_role.arn
+#   plan_id      = aws_backup_plan.rds_plan.id
+# 
+#   resources = [aws_db_instance.db.arn]
+# }
+
