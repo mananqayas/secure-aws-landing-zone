@@ -43,11 +43,11 @@ resource "aws_backup_plan" "rds_plan" {
   }
 }
 
-# resource "aws_backup_selection" "rds_selection" {
-#   name         = "dev-rds-selection"
-#   iam_role_arn = aws_iam_role.backup_role.arn
-#   plan_id      = aws_backup_plan.rds_plan.id
-# 
-#   resources = [aws_db_instance.db.arn]
-# }
+resource "aws_backup_selection" "rds_selection" {
+  name         = "dev-rds-selection"
+  iam_role_arn = aws_iam_role.backup_role.arn
+  plan_id      = aws_backup_plan.rds_plan.id
+
+  resources = [aws_db_instance.db.arn]
+}
 
