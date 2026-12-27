@@ -31,7 +31,21 @@ data "aws_iam_policy_document" "boundary_policy_document" {
       resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:instance-profile/terraform-*"]
     }
   }
-
+  # Terraform backup IAM Pass Role for aws_backup_selection
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "WorkloadPassRoleToEC2"
+      effect    = "Allow"
+      actions   = ["iam:PassRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-backup"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["backup.amazonaws.com"]
+      }
+    }
+  }
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
@@ -351,6 +365,21 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
       condition {
         test     = "StringEquals"
         variable = "iam:AWSServiceName"
+        values   = ["backup.amazonaws.com"]
+      }
+    }
+  }
+  # Terraform backup IAM Pass Role for aws_backup_selection
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "WorkloadPassRoleToEC2"
+      effect    = "Allow"
+      actions   = ["iam:PassRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-backup"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
         values   = ["backup.amazonaws.com"]
       }
     }
