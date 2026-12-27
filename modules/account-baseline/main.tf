@@ -46,6 +46,57 @@ data "aws_iam_policy_document" "boundary_policy_document" {
       }
     }
   }
+
+  # AWSServiceRoleForBackup Statement 1
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/backup.amazonaws.com/AWSServiceRoleForBackup"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["backup.amazonaws.com"]
+      }
+    }
+  }
+  # AWSServiceRoleForBackup Statement 2
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/backup.amazonaws.com/AWSServiceRoleForBackup"]
+    }
+  }
+  # AWSServiceRoleForBackupRestoreTesting Statement 1
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupRestoreSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/restore-testing.backup.amazonaws.com/AWSServiceRoleForBackupRestoreTesting"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["restore-testing.backup.amazonaws.com"]
+      }
+    }
+  }
+  # AWSServiceRoleForBackupRestoreTesting Statement 2
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupRestoreSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/restore-testing.backup.amazonaws.com/AWSServiceRoleForBackupRestoreTesting"]
+    }
+  }
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
@@ -288,6 +339,56 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     sid         = "AllowAllButIAM"
     resources   = ["*"]
     not_actions = ["iam:*"]
+  }
+  # AWSServiceRoleForBackup Statement 1
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/backup.amazonaws.com/AWSServiceRoleForBackup"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["backup.amazonaws.com"]
+      }
+    }
+  }
+  # AWSServiceRoleForBackup Statement 2
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/backup.amazonaws.com/AWSServiceRoleForBackup"]
+    }
+  }
+  # AWSServiceRoleForBackupRestoreTesting Statement 1
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupRestoreSLRCreate"
+      effect    = "Allow"
+      actions   = ["iam:CreateServiceLinkedRole"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/restore-testing.backup.amazonaws.com/AWSServiceRoleForBackupRestoreTesting"]
+      condition {
+        test     = "StringEquals"
+        variable = "iam:AWSServiceName"
+        values   = ["restore-testing.backup.amazonaws.com"]
+      }
+    }
+  }
+  # AWSServiceRoleForBackupRestoreTesting Statement 2
+  dynamic "statement" {
+    for_each = var.enable_elb_slr ? [1] : []
+    content {
+      sid       = "BackupRestoreSLRRead"
+      effect    = "Allow"
+      actions   = ["iam:GetRole", "iam:ListRolePolicies", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies"]
+      resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/aws-service-role/restore-testing.backup.amazonaws.com/AWSServiceRoleForBackupRestoreTesting"]
+    }
   }
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
