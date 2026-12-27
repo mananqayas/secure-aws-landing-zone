@@ -35,7 +35,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
-      sid       = "WorkloadPassRoleToEC2"
+      sid       = "WorkloadPassRoleToBackup"
       effect    = "Allow"
       actions   = ["iam:PassRole"]
       resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-backup"]
@@ -373,7 +373,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   dynamic "statement" {
     for_each = var.enable_elb_slr ? [1] : []
     content {
-      sid       = "WorkloadPassRoleToEC2"
+      sid       = "WorkloadPassRoleToBackup"
       effect    = "Allow"
       actions   = ["iam:PassRole"]
       resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/terraform-backup"]
