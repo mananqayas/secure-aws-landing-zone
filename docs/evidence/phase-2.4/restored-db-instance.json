@@ -1,0 +1,7 @@
+{
+    "Status": "available",
+    "Storage": true,
+    "KmsKeyId": "arn:aws:kms:ca-central-1:102199089014:key/c144a4dd-18cd-4351-b782-f6721c009ca8",
+    "Public": false,
+    "Endpoint": "restored-verify.c1e8aq6ooitb.ca-central-1.rds.amazonaws.com"
+}

@@ -1,0 +1,23 @@
+{
+    "AccountId": "102199089014",
+    "BackupJobId": "f48e0b72-8f53-4ab4-89c7-38e373874a24",
+    "BackupVaultName": "dev-backup-vault",
+    "RecoveryPointLifecycle": {},
+    "BackupVaultArn": "arn:aws:backup:ca-central-1:102199089014:backup-vault:dev-backup-vault",
+    "RecoveryPointArn": "arn:aws:rds:ca-central-1:102199089014:snapshot:awsbackup:job-f48e0b72-8f53-4ab4-89c7-38e373874a24",
+    "IsEncrypted": false,
+    "ResourceArn": "arn:aws:rds:ca-central-1:102199089014:db:workload-dev-db-instance",
+    "CreationDate": "2026-12-28T18:26:07.580000-05:00",
+    "CompletionDate": "2026-12-28T18:30:09.268000-05:00",
+    "State": "COMPLETED",
+    "PercentDone": "100.0",
+    "BackupSizeInBytes": 0,
+    "IamRoleArn": "arn:aws:iam::102199089014:role/terraform-backup",
+    "ResourceType": "RDS",
+    "BytesTransferred": 0,
+    "StartBy": "2026-12-29T02:26:07.580000-05:00",
+    "IsParent": false,
+    "ResourceName": "workload-dev-db-instance",
+    "InitiationDate": "2026-12-28T18:26:08.120000-05:00",
+    "MessageCategory": "SUCCESS"
+}
