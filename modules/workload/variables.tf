@@ -48,7 +48,11 @@ variable "final_snapshot_identifier" {
   description = "RDS final snapshot identifier name"
   default     = null
 }
-
+variable "automated_backup_period" {
+  type        = number
+  description = "RDS automated backup period"
+  default     = 0
+}
 variable "backup_retention_period" {
   type        = number
   description = "Backup retention period for AWS Backup"

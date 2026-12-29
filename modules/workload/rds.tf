@@ -22,7 +22,7 @@ resource "aws_db_instance" "db" {
   multi_az                    = false
   deletion_protection         = var.deletion_protection
   final_snapshot_identifier   = var.final_snapshot_identifier
-  backup_retention_period     = var.backup_retention_period
+  backup_retention_period     = var.automated_backup_period
   manage_master_user_password = true
   skip_final_snapshot         = var.skip_final_snapshot
   publicly_accessible         = false
