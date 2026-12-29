@@ -43,7 +43,7 @@ resource "aws_backup_plan" "rds_plan" {
     schedule          = "cron(0 5 * * ? *)" # Runs daily at 05:00 UTC
 
     lifecycle {
-      delete_after = 7 # Retain dev backups for 7 days
+      delete_after = var.backup_retention_period # Retain dev backups for 7 days
     }
   }
 }

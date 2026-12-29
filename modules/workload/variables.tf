@@ -30,3 +30,27 @@ variable "s3_prefix_list" {
   type        = string
   description = "S3 prefix id"
 }
+
+variable "deletion_protection" {
+  type        = bool
+  description = "RDS deletion protection flag"
+  default     = false
+}
+
+variable "skip_final_snapshot" {
+  type        = bool
+  description = "RDS final snapshot flag"
+  default     = true
+}
+
+variable "final_snapshot_identifier" {
+  type        = string
+  description = "RDS final snapshot identifier name"
+  default     = null
+}
+
+variable "backup_retention_period" {
+  type        = number
+  description = "Backup retention period for AWS Backup"
+  default     = 7
+}

@@ -1,0 +1,40 @@
+-> JSON result by running curl "http://<alb-dns-name>/orders"
+
+[
+  {
+    "id": 2,
+    "customer_name": "Mike",
+    "item": "Air pods",
+    "quantity": 1,
+    "price": 199.0,
+    "created_at": "2026-12-28T23:17:07.122152+00:00"
+  },
+  {
+    "id": 1,
+    "customer_name": "John",
+    "item": "iPhone",
+    "quantity": 1,
+    "price": 1999.78,
+    "created_at": "2026-12-28T23:16:46.245756+00:00"
+  }
+]
+
+-> DB records by running
+
+1. \dt;
+2. SELECT * FROM orders;
+
+dev_db=> \dt;
+         List of relations
+ Schema |  Name  | Type  |  Owner
+--------+--------+-------+---------
+ public | orders | table | db_user
+(1 row)
+
+dev_db=> SELECT * FROM orders;
+ id | customer_name |   item   | quantity |  price  |          created_at
+----+---------------+----------+----------+---------+-------------------------------
+  1 | John          | iPhone   |        1 | 1999.78 | 2026-12-28 23:16:46.245756+00
+  2 | Mike          | Air pods |        1 |  199.00 | 2026-12-28 23:17:07.122152+00
+(2 rows)
+
