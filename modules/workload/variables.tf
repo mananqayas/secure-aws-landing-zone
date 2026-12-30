@@ -8,6 +8,12 @@ variable "is_prod" {
   default     = false
 }
 
+variable "env_name" {
+  type        = string
+  description = "Environment name"
+  default     = "dev"
+}
+
 variable "public_subnet_ids" {
   type        = list(string)
   description = "Public subnet ids"
@@ -48,12 +54,12 @@ variable "final_snapshot_identifier" {
   description = "RDS final snapshot identifier name"
   default     = null
 }
-variable "automated_backup_period" {
+variable "backup_retention_period" {
   type        = number
   description = "RDS automated backup period"
   default     = 0
 }
-variable "backup_retention_period" {
+variable "aws_backup_plan_lifecycle_period" {
   type        = number
   description = "Backup retention period for AWS Backup"
   default     = 7

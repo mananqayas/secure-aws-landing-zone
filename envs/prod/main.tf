@@ -1,5 +1,6 @@
 locals {
   execution_role_arn = "arn:aws:iam::${var.account_id}:role/${var.bootstrapping ? "OrganizationAccountAccessRole" : var.execution_role_name}"
+  is_prod            = true
 }
 data "aws_availability_zones" "available" {}
 provider "aws" {
@@ -12,7 +13,7 @@ provider "aws" {
 module "baseline" {
   source                = "../../modules/account-baseline/"
   management_account_id = "013310058149"
-  enable_elb_slr = true
+  enable_elb_slr        = true
 }
 
 module "vpc" {
@@ -33,6 +34,15 @@ module "vpc" {
       egress      = false
     }
 
+    rule_2 = {
+      rule_number = 105
+      protocol    = "tcp"
+      from_port   = 80
+      to_port     = 80
+      cidr_block  = "0.0.0.0/0"
+      rule_action = "allow"
+      egress      = false
+    }
     #     rule_2 = {
     #       rule_number = 90
     #       protocol    = "tcp"

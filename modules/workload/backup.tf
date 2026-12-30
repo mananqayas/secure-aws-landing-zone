@@ -1,5 +1,5 @@
 resource "aws_backup_vault" "backup_vault" {
-  name        = "${var.is_prod ? "prod" : "dev"}-backup-vault"
+  name        = "${var.env_name}-backup-vault"
   kms_key_arn = var.kms_key_arn
 }
 
@@ -35,7 +35,7 @@ resource "aws_iam_role_policy_attachment" "backup_role_restore_policy" {
 
 
 resource "aws_backup_plan" "rds_plan" {
-  name = "dev-rds-daily-plan"
+  name = "${var.env_name}-rds-daily-plan"
 
   rule {
     rule_name         = "daily-backup-rule"
@@ -43,13 +43,13 @@ resource "aws_backup_plan" "rds_plan" {
     schedule          = "cron(0 5 * * ? *)" # Runs daily at 05:00 UTC
 
     lifecycle {
-      delete_after = var.backup_retention_period # Retain dev backups for 7 days
+      delete_after = var.aws_backup_plan_lifecycle_period # Retain dev backups for 7 days
     }
   }
 }
 
 resource "aws_backup_selection" "rds_selection" {
-  name         = "dev-rds-selection"
+  name         = "${var.env_name}-rds-selection"
   iam_role_arn = aws_iam_role.backup_role.arn
   plan_id      = aws_backup_plan.rds_plan.id
 
