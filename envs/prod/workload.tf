@@ -1,5 +1,5 @@
 module "workload" {
-  is_prod                          = true # prod
+  is_prod                          = local.is_prod
   source                           = "../../modules/workload/"
   vpc_id                           = module.vpc.vpc_id
   public_subnet_ids                = module.vpc.public_subnet_ids
