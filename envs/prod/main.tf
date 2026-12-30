@@ -3,7 +3,7 @@ locals {
   is_prod            = true
 }
 data "aws_availability_zones" "available" {
-  state  = "available"
+  state = "available"
 }
 provider "aws" {
   region = "ca-central-1"
