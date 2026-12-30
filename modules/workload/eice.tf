@@ -1,5 +1,5 @@
 resource "aws_security_group" "eice_sg" {
-  name        = "workload-${var.is_prod ? "prod" : "dev"}-eice-sg"
+  name        = "workload-${var.env_name}-eice-sg"
   description = "Allow EICE outbound to 22 port of private instance"
   vpc_id      = var.vpc_id
 }

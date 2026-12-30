@@ -1,13 +1,13 @@
 resource "aws_lb" "workload_lb" {
   depends_on         = [aws_instance.private_instance]
-  name               = "workload-${var.is_prod ? "prod" : "dev"}-lb"
+  name               = "workload-${var.env_name}-lb"
   internal           = false
   load_balancer_type = "application"
   security_groups    = [aws_security_group.alb_sg.id]
   subnets            = var.public_subnet_ids
 
   tags = {
-    Name = "workload-${var.is_prod ? "prod" : "dev"}-lb"
+    Name = "workload-${var.env_name}-lb"
   }
 }
 

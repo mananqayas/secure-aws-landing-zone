@@ -8,6 +8,12 @@ variable "is_prod" {
   default     = false
 }
 
+variable "env_name" {
+  type        = string
+  description = "Environment name"
+  default     = "dev"
+}
+
 variable "public_subnet_ids" {
   type        = list(string)
   description = "Public subnet ids"

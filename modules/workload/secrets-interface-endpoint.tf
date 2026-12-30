@@ -1,9 +1,9 @@
 resource "aws_security_group" "secretssg" {
-  name        = "workload-${var.is_prod ? "prod" : "dev"}-secrets-ep-sg"
+  name        = "workload-${var.env_name}-secrets-ep-sg"
   description = "Secrets manager interface endpoint SG"
   vpc_id      = var.vpc_id
   tags = {
-    Name = "workload-${var.is_prod ? "prod" : "dev"}-secrets-ep-sg"
+    Name = "workload-${var.env_name}-secrets-ep-sg"
   }
 }
 

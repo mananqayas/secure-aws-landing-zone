@@ -1,6 +1,6 @@
 locals {
   execution_role_arn = "arn:aws:iam::${var.account_id}:role/${var.bootstrapping ? "OrganizationAccountAccessRole" : var.execution_role_name}"
-  is_prod = true
+  is_prod            = true
 }
 data "aws_availability_zones" "available" {}
 provider "aws" {
