@@ -35,7 +35,7 @@ resource "aws_iam_role_policy_attachment" "backup_role_restore_policy" {
 
 
 resource "aws_backup_plan" "rds_plan" {
-  name = "dev-rds-daily-plan"
+  name = "${var.is_prod ? "prod" : "dev"}-rds-daily-plan"
 
   rule {
     rule_name         = "daily-backup-rule"
@@ -49,7 +49,7 @@ resource "aws_backup_plan" "rds_plan" {
 }
 
 resource "aws_backup_selection" "rds_selection" {
-  name         = "dev-rds-selection"
+  name         = "${var.is_prod ? "prod" : "dev"}-rds-selection"
   iam_role_arn = aws_iam_role.backup_role.arn
   plan_id      = aws_backup_plan.rds_plan.id
 
