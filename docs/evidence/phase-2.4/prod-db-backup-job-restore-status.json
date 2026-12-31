@@ -1,0 +1,18 @@
+{
+    "AccountId": "503440159390",
+    "RestoreJobId": "e2ac8860-744c-44cf-ab94-86cc51e59a1f",
+    "RecoveryPointArn": "arn:aws:rds:ca-central-1:503440159390:snapshot:awsbackup:job-485ea142-05bc-4a04-824d-a07e7119669b",
+    "SourceResourceArn": "arn:aws:rds:ca-central-1:503440159390:db:workload-prod-db-instance",
+    "BackupVaultArn": "arn:aws:backup:ca-central-1:503440159390:backup-vault:prod-backup-vault",
+    "CreationDate": "2026-12-30T18:12:47.089000-05:00",
+    "CompletionDate": "2026-12-30T18:21:11.144000-05:00",
+    "Status": "COMPLETED",
+    "PercentDone": "100.00%",
+    "BackupSizeInBytes": 0,
+    "IamRoleArn": "arn:aws:iam::503440159390:role/terraform-backup",
+    "CreatedResourceArn": "arn:aws:rds:ca-central-1:503440159390:db:workload-prod-db-restored",
+    "ResourceType": "RDS",
+    "RecoveryPointCreationDate": "2026-12-30T17:46:21.253000-05:00",
+    "CreatedBy": {},
+    "IsParent": false
+}

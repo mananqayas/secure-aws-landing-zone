@@ -1,0 +1,30 @@
+1. Restored prod db select
+prod_db=> SELECT * FROM orders;
+ id | customer_name |  item  | quantity |  price  |          created_at
+----+---------------+--------+----------+---------+-------------------------------
+  1 | John          | iPhone |        1 | 1999.78 | 2026-12-30 22:39:30.126203+00
+  2 | Alex          | iPod   |        1 |  199.90 | 2026-12-30 22:39:49.269796+00
+(2 rows)
+
+mananqayas@Manans-MacBook-Pro ~ % curl $PROD_ALB_DNSNAME | jq
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   270  100   270    0     0   3540      0 --:--:-- --:--:-- --:--:--  3552
+[
+  {
+    "id": 2,
+    "customer_name": "Alex",
+    "item": "iPod",
+    "quantity": 1,
+    "price": 199.9,
+    "created_at": "2026-12-30T22:39:49.269796+00:00"
+  },
+  {
+    "id": 1,
+    "customer_name": "John",
+    "item": "iPhone",
+    "quantity": 1,
+    "price": 1999.78,
+    "created_at": "2026-12-30T22:39:30.126203+00:00"
+  }
+]
