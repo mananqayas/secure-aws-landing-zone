@@ -7,8 +7,8 @@ module "workload" {
   kms_key_arn                      = module.kms.key_arn
   boundary_policy                  = module.baseline.boundary_policy
   s3_prefix_list                   = module.vpc.s3_prefix_list
-  deletion_protection              = true
-  skip_final_snapshot              = false
+  deletion_protection              = false
+  skip_final_snapshot              = true
   final_snapshot_identifier        = "prod-db-snapshot-on-delete"
   aws_backup_plan_lifecycle_period = 35
 
