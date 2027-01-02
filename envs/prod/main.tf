@@ -13,9 +13,16 @@ provider "aws" {
   }
 }
 module "baseline" {
-  source                = "../../modules/account-baseline/"
-  management_account_id = "013310058149"
-  enable_elb_slr        = true
+  source                                = "../../modules/account-baseline/"
+  management_account_id                 = "013310058149"
+  enable_elb_slr                        = true
+  enable_workload_instance_profile_role = true
+  enable_backup_iam_pass_role           = true
+  enable_ec2_iam_pass_role              = true
+  enable_backup_slr                     = true
+  enable_backup_restore_slr             = true
+  enable_rds_slr                        = true
+  enable_eice_slr                       = true
 }
 
 module "vpc" {

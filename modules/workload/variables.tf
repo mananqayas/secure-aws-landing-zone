@@ -11,7 +11,6 @@ variable "is_prod" {
 variable "env_name" {
   type        = string
   description = "Environment name"
-  default     = "dev"
 }
 
 variable "public_subnet_ids" {
