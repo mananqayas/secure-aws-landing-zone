@@ -14,7 +14,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     not_actions = ["iam:*"]
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_workload_instance_profile_role ? [1] : []
     content {
       sid    = "WorkloadInstanceProfileManage"
       effect = "Allow"
@@ -33,7 +33,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   }
   # Terraform backup IAM Pass Role for aws_backup_selection
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_iam_pass_role ? [1] : []
     content {
       sid       = "WorkloadPassRoleToBackup"
       effect    = "Allow"
@@ -47,7 +47,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_ec2_iam_pass_role ? [1] : []
     content {
       sid       = "WorkloadPassRoleToEC2"
       effect    = "Allow"
@@ -63,7 +63,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
 
   # AWSServiceRoleForBackup Statement 1
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_slr ? [1] : []
     content {
       sid       = "BackupSLRCreate"
       effect    = "Allow"
@@ -78,7 +78,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   }
   # AWSServiceRoleForBackup Statement 2
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_slr ? [1] : []
     content {
       sid       = "BackupSLRRead"
       effect    = "Allow"
@@ -88,7 +88,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   }
   # AWSServiceRoleForBackupRestoreTesting Statement 1
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_restore_slr ? [1] : []
     content {
       sid       = "BackupRestoreSLRCreate"
       effect    = "Allow"
@@ -103,7 +103,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
   }
   # AWSServiceRoleForBackupRestoreTesting Statement 2
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_restore_slr ? [1] : []
     content {
       sid       = "BackupRestoreSLRRead"
       effect    = "Allow"
@@ -112,7 +112,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_rds_slr ? [1] : []
     content {
       sid       = "RDSSLRCreate"
       effect    = "Allow"
@@ -126,7 +126,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_rds_slr ? [1] : []
     content {
       sid       = "RDSSLRRead"
       effect    = "Allow"
@@ -135,7 +135,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_eice_slr ? [1] : []
     content {
       sid       = "EICESLRCreate"
       actions   = ["iam:CreateServiceLinkedRole"]
@@ -149,7 +149,7 @@ data "aws_iam_policy_document" "boundary_policy_document" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_eice_slr ? [1] : []
     content {
       sid       = "EICESLRRead"
       actions   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies"]
@@ -356,7 +356,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
   # AWSServiceRoleForBackup Statement 1
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_slr ? [1] : []
     content {
       sid       = "BackupSLRCreate"
       effect    = "Allow"
@@ -371,7 +371,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
   # Terraform backup IAM Pass Role for aws_backup_selection
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_iam_pass_role ? [1] : []
     content {
       sid       = "WorkloadPassRoleToBackup"
       effect    = "Allow"
@@ -386,7 +386,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
   # AWSServiceRoleForBackup Statement 2
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_slr ? [1] : []
     content {
       sid       = "BackupSLRRead"
       effect    = "Allow"
@@ -396,7 +396,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
   # AWSServiceRoleForBackupRestoreTesting Statement 1
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_restore_slr ? [1] : []
     content {
       sid       = "BackupRestoreSLRCreate"
       effect    = "Allow"
@@ -411,7 +411,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
   # AWSServiceRoleForBackupRestoreTesting Statement 2
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_backup_restore_slr ? [1] : []
     content {
       sid       = "BackupRestoreSLRRead"
       effect    = "Allow"
@@ -420,7 +420,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_workload_instance_profile_role ? [1] : []
     content {
       sid    = "WorkloadInstanceProfileManage"
       effect = "Allow"
@@ -439,7 +439,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
   }
 
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_ec2_iam_pass_role ? [1] : []
     content {
       sid       = "WorkloadPassRoleToEC2"
       effect    = "Allow"
@@ -453,7 +453,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_rds_slr ? [1] : []
     content {
       sid       = "RDSSLRCreate"
       effect    = "Allow"
@@ -467,7 +467,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_rds_slr ? [1] : []
     content {
       sid       = "RDSSLRRead"
       effect    = "Allow"
@@ -476,7 +476,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_eice_slr ? [1] : []
     content {
       sid       = "EICESLRCreate"
       actions   = ["iam:CreateServiceLinkedRole"]
@@ -490,7 +490,7 @@ data "aws_iam_policy_document" "deploy_identity_policy_doc" {
     }
   }
   dynamic "statement" {
-    for_each = var.enable_elb_slr ? [1] : []
+    for_each = var.enable_eice_slr ? [1] : []
     content {
       sid       = "EICESLRRead"
       actions   = ["iam:GetRole", "iam:GetRolePolicy", "iam:ListAttachedRolePolicies", "iam:ListRolePolicies"]
